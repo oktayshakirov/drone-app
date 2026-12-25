@@ -83,3 +83,4 @@ android/daemon/
 android/kotlin-profile/
 android/.tmp/
 android/wrapper/
+android/native/
