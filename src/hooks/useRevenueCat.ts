@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Linking, Platform } from "react-native";
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { CustomerInfo } from "react-native-purchases";
+import Purchases, { type CustomerInfo } from "react-native-purchases";
 import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import {
   configureRevenueCat,
@@ -12,6 +12,7 @@ import {
   type RevenueCatError,
 } from "../services/revenueCat";
 import { ENTITLEMENT_PRO } from "../constants/revenueCat";
+import { useSettings } from "../contexts/SettingsContext";
 
 const RC_PRO_CACHE_KEY = "@dronepal/revenuecat_pro_cache_v1";
 
@@ -43,6 +44,7 @@ export interface UseRevenueCatResult {
 }
 
 export function useRevenueCat(): UseRevenueCatResult {
+  const { settings } = useSettings();
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [cachedIsPro, setCachedIsPro] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
@@ -131,8 +133,19 @@ export function useRevenueCat(): UseRevenueCatResult {
     setLoading(false);
   }, [isAvailable, fetchCustomerInfo]);
 
+  // Show the paywall in the language picked in the settings; null follows the phone.
+  const paywallLanguage = settings.language === "auto" ? null : settings.language;
+  const matchPaywallLanguage = useCallback(async () => {
+    try {
+      await Purchases.overridePreferredLocale(paywallLanguage);
+    } catch {
+      // The paywall then appears in the phone's language.
+    }
+  }, [paywallLanguage]);
+
   const showPaywall = useCallback(async () => {
     if (!isAvailable) return;
+    await matchPaywallLanguage();
     try {
       await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: ENTITLEMENT_PRO,
@@ -143,10 +156,11 @@ export function useRevenueCat(): UseRevenueCatResult {
       // User may have closed; refresh state anyway
       await fetchCustomerInfo();
     }
-  }, [isAvailable, fetchCustomerInfo]);
+  }, [isAvailable, fetchCustomerInfo, matchPaywallLanguage]);
 
   const showPaywallIfNeeded = useCallback(async (): Promise<boolean> => {
     if (!isAvailable) return false;
+    await matchPaywallLanguage();
     try {
       const result = await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: ENTITLEMENT_PRO,
@@ -159,7 +173,7 @@ export function useRevenueCat(): UseRevenueCatResult {
       await fetchCustomerInfo();
       return false;
     }
-  }, [isAvailable, fetchCustomerInfo]);
+  }, [isAvailable, fetchCustomerInfo, matchPaywallLanguage]);
 
   const restore = useCallback(async () => {
     if (!isAvailable)

@@ -2,4 +2,9 @@
 <resources>
   <string name="gonogo_widget_label">Go / No-Go</string>
   <string name="gonogo_widget_description">Current flight conditions at a glance.</string>
+  <string name="gonogo_widget_go">Go</string>
+  <string name="gonogo_widget_caution">Caution</string>
+  <string name="gonogo_widget_no_go">No Go</string>
+  <string name="gonogo_widget_open_app">Open app</string>
+  <string name="gonogo_widget_upgrade">Upgrade to Pro</string>
 </resources>

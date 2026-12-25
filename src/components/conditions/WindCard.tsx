@@ -7,6 +7,9 @@ import { useSettings } from "../../contexts/SettingsContext";
 import { StatusIndicatorDot } from "./StatusIndicatorDot";
 import { LoadingBox } from "./LoadingBox";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
+import { compassPoints } from "../../utils/conversions";
 
 const ICON_COLOR = "#94a3b8";
 const STROKE_COLOR = "#94a3b8";
@@ -96,6 +99,8 @@ export function WindCard({
   size = "default",
   isLoading = false,
 }: WindCardProps) {
+  const t = useT();
+  const points = compassPoints();
   const { settings } = useSettings();
   const deviceHeading = useDeviceHeading(settings.compassEnabled);
   const windDir = directionDegrees != null ? directionDegrees : 0;
@@ -123,7 +128,7 @@ export function WindCard({
                 : "section-label text-xs"
             }
           >
-            Wind
+            {caps(t("grid.wind"))}
           </Text>
         </View>
         <Text
@@ -144,7 +149,7 @@ export function WindCard({
                 : "section-label text-xs"
             }
           >
-            Gust
+            {caps(t("grid.gust"))}
           </Text>
         </View>
         <Text
@@ -168,7 +173,7 @@ export function WindCard({
               : "section-label text-[9px] mb-1"
           }
         >
-          Direction
+          {caps(t("grid.direction"))}
         </Text>
         <Svg
           width={s.compassSize}
@@ -192,7 +197,7 @@ export function WindCard({
               fill={STROKE_COLOR}
               fontSize={s.cardinalFontSize}
             >
-              N
+              {points[0]}
             </SvgText>
             <SvgText
               x={center + ringR - 1}
@@ -201,7 +206,7 @@ export function WindCard({
               fill={STROKE_COLOR}
               fontSize={s.cardinalFontSize}
             >
-              E
+              {points[4]}
             </SvgText>
             <SvgText
               x={center}
@@ -210,7 +215,7 @@ export function WindCard({
               fill={STROKE_COLOR}
               fontSize={s.cardinalFontSize}
             >
-              S
+              {points[8]}
             </SvgText>
             <SvgText
               x={center - ringR + 1}
@@ -219,7 +224,7 @@ export function WindCard({
               fill={STROKE_COLOR}
               fontSize={s.cardinalFontSize}
             >
-              W
+              {points[12]}
             </SvgText>
           </G>
           <G transform={`rotate(${arrowRotation} ${center} ${center})`}>

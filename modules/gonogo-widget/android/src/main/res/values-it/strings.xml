@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gonogo_widget_label">Volare o no?</string>
+  <string name="gonogo_widget_description">Le condizioni di volo attuali a colpo d\'occhio.</string>
+  <string name="gonogo_widget_go">Vola</string>
+  <string name="gonogo_widget_caution">Attenzione</string>
+  <string name="gonogo_widget_no_go">Non volare</string>
+  <string name="gonogo_widget_open_app">Apri l\'app</string>
+  <string name="gonogo_widget_upgrade">Passa a Pro</string>
+</resources>

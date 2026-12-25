@@ -1,0 +1,8 @@
+/* The questions iOS asks before the app may use something. */
+NSCameraUsageDescription = "Permita que o DronePal use a câmera para fotografar seus documentos de voo.";
+NSLocationWhenInUseUsageDescription = "O DronePal usa sua localização para buscar o clima do local do voo.";
+NSLocationAlwaysAndWhenInUseUsageDescription = "O DronePal usa sua localização para buscar o clima do local do voo.";
+NSLocationAlwaysUsageDescription = "O DronePal usa sua localização para buscar o clima do local do voo.";
+NSPhotoLibraryAddUsageDescription = "O DronePal pode salvar as fotos dos seus documentos na sua fototeca.";
+NSPhotoLibraryUsageDescription = "Permita que o DronePal acesse suas fotos para anexar documentos de voo.";
+NSUserTrackingUsageDescription = "Assim podemos mostrar anúncios relevantes e você apoia o DronePal.";

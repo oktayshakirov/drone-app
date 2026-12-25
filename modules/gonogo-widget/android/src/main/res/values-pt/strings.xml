@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gonogo_widget_label">Voar ou não?</string>
+  <string name="gonogo_widget_description">As condições de voo atuais de relance.</string>
+  <string name="gonogo_widget_go">Pode voar</string>
+  <string name="gonogo_widget_caution">Cuidado</string>
+  <string name="gonogo_widget_no_go">Não voe</string>
+  <string name="gonogo_widget_open_app">Abrir o app</string>
+  <string name="gonogo_widget_upgrade">Assinar o Pro</string>
+</resources>

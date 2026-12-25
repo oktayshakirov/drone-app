@@ -29,41 +29,26 @@ import type {
   TimeFormat,
 } from "../../types/settings";
 import type { WeightClassId } from "../../constants/droneThresholds";
-import { WEIGHT_CLASS_OPTIONS } from "../../constants/droneThresholds";
+import {
+  timeOptions,
+  unitOptions,
+  weightClassOptions,
+  windOptions,
+} from "../../constants/settingOptions";
 import { ENTITLEMENT_PRO } from "../../constants/revenueCat";
 import { OptionList } from "../ui/OptionList";
+import { LanguagePicker } from "../ui/LanguagePicker";
+import { caps, getLanguage, t, type LanguageSetting } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
-function getPlanLabel(customerInfo: CustomerInfo | null): string {
-  if (!customerInfo?.entitlements?.active) return "Pro";
-  const entitlement = customerInfo.entitlements.active[ENTITLEMENT_PRO];
-  if (!entitlement) return "Pro";
-  const id = (entitlement as { productIdentifier?: string }).productIdentifier;
-  if (id === "lifetime") return "Lifetime";
-  if (id === "monthly") return "Monthly";
-  return "Pro";
+type ProPlan = "lifetime" | "monthly" | "pro";
+
+function getProPlan(customerInfo: CustomerInfo | null): ProPlan {
+  const entitlement = customerInfo?.entitlements?.active?.[ENTITLEMENT_PRO];
+  const id = (entitlement as { productIdentifier?: string } | undefined)
+    ?.productIdentifier;
+  return id === "lifetime" || id === "monthly" ? id : "pro";
 }
-
-const UNITS_OPTIONS: { id: Units; label: string }[] = [
-  { id: "imperial", label: "Imperial (°F, mi)" },
-  { id: "metric", label: "Metric (°C, km)" },
-];
-
-const WIND_OPTIONS: { id: WindUnit; label: string }[] = [
-  { id: "mph", label: "mph" },
-  { id: "kmh", label: "km/h" },
-  { id: "ms", label: "m/s" },
-  { id: "knots", label: "knots" },
-];
-
-const TIME_OPTIONS: { id: TimeFormat; label: string }[] = [
-  { id: "12h", label: "12h" },
-  { id: "24h", label: "24h" },
-];
-
-const COMPASS_OPTIONS: { id: boolean; label: string }[] = [
-  { id: true, label: "On" },
-  { id: false, label: "Off" },
-];
 
 const CONTACT_EMAIL = "drone-pal@oktayshakirov.com";
 const TIKTOK_URL = "https://www.tiktok.com/@drone.pal";
@@ -98,12 +83,12 @@ function openMailto(subject: string, body: string): Promise<void> {
 /** Last resort when no mail app exists: let the user copy our address. */
 function showCopyAddressFallback() {
   Alert.alert(
-    "No email app found",
-    `Copy our address and send your message from any email app:\n\n${CONTACT_EMAIL}`,
+    t("mail.noAppTitle"),
+    t("mail.noAppBody", { email: CONTACT_EMAIL }),
     [
-      { text: "Cancel", style: "cancel" },
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Copy address",
+        text: t("mail.copyAddress"),
         onPress: () => {
           Clipboard.setStringAsync(CONTACT_EMAIL).catch(() => undefined);
         },
@@ -189,8 +174,8 @@ async function sendMail(subject: string, body: string) {
   // Several apps: ask the user which one to use (Gmail listed first).
   ActionSheetIOS.showActionSheetWithOptions(
     {
-      title: "Send feedback with",
-      options: [...options.map((o) => o.name), "Cancel"],
+      title: t("mail.sendWith"),
+      options: [...options.map((o) => o.name), t("common.cancel")],
       cancelButtonIndex: options.length,
     },
     (index) => {
@@ -206,21 +191,21 @@ function handleBugReport() {
   const osVersion = `${Device.osName ?? Platform.OS} ${Device.osVersion ?? ""}`.trim();
   sendMail(
     `[Bug Report] DronePal`,
-    `Describe the bug:\n\n\nSteps to reproduce:\n1.\n2.\n3.\n\n--- App info ---\nVersion: ${APP_VERSION}\nDevice: ${deviceModel}\nOS: ${osVersion}\n`,
+    `${t("mail.bugBody")}--- App info ---\nVersion: ${APP_VERSION}\nDevice: ${deviceModel}\nOS: ${osVersion}\nLanguage: ${getLanguage()}\n`,
   );
 }
 
 function handleFeatureRequest() {
   sendMail(
     `[Feature Request] DronePal`,
-    `What feature would you like to see?\n\n\nWhy would this be useful?\n\n`,
+    t("mail.featureBody"),
   );
 }
 
 function handlePartnership() {
   sendMail(
     "[Partnership] DronePal",
-    `Hi DronePal team,\n\nI'd like to explore a partnership opportunity.\n\nCompany / Name:\nWebsite:\nProposal:\n\n`,
+    t("mail.partnerBody"),
   );
 }
 
@@ -252,11 +237,11 @@ async function handleRateApp() {
   // Already prompted before (or native prompt unavailable): give clear feedback
   // and a reliable way to reach the listing.
   Alert.alert(
-    "Thanks for your support! 💛",
-    "If you've already rated DronePal, you're awesome. Want to update your review or leave one now?",
+    t("mail.rateTitle"),
+    t("mail.rateBody"),
     [
-      { text: "Not now", style: "cancel" },
-      { text: "Open store", onPress: openStoreListing },
+      { text: t("mail.notNow"), style: "cancel" },
+      { text: t("mail.openStore"), onPress: openStoreListing },
     ],
   );
 }
@@ -274,6 +259,7 @@ interface SettingsModalProps {
   setTimeFormat: (t: TimeFormat) => void;
   setCompassEnabled: (enabled: boolean) => void;
   setDroneWeightClass: (id: WeightClassId) => void;
+  setLanguage: (language: LanguageSetting) => void;
   showDevProToggle?: boolean;
   devProEnabled?: boolean;
   setDevProEnabled?: (enabled: boolean) => void;
@@ -295,6 +281,7 @@ export function SettingsModal({
   setTimeFormat,
   setCompassEnabled,
   setDroneWeightClass,
+  setLanguage,
   showDevProToggle = false,
   devProEnabled = false,
   setDevProEnabled,
@@ -304,7 +291,9 @@ export function SettingsModal({
   onManageInStore,
   onUpgrade,
 }: SettingsModalProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
+  const settingsScrollRef = React.useRef<ScrollView>(null);
   const [activeTab, setActiveTab] = React.useState<Tab>("settings");
 
   // Always start on the Settings tab each time the modal opens.
@@ -318,7 +307,12 @@ export function SettingsModal({
     revenueCatAvailable || (showDevProToggle && setDevProEnabled != null);
   const effectiveTab: Tab =
     activeTab === "plan" && !showPlanTab ? "settings" : activeTab;
-  const planLabel = getPlanLabel(customerInfo);
+  const plan = getProPlan(customerInfo);
+  const planLabel = plan === "pro" ? "Pro" : t(`settings.${plan}`);
+  const onOffOptions = [
+    { id: true, label: t("common.on") },
+    { id: false, label: t("common.off") },
+  ];
 
   if (!visible) return null;
 
@@ -343,10 +337,10 @@ export function SettingsModal({
             <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
               <Text className="text-white text-lg font-semibold">
                 {effectiveTab === "settings"
-                  ? "Settings"
+                  ? t("settings.title")
                   : effectiveTab === "connect"
-                    ? "Connect"
-                    : "Plan"}
+                    ? t("settings.connect")
+                    : t("settings.plan")}
               </Text>
               <Pressable
                 onPress={onClose}
@@ -371,7 +365,7 @@ export function SettingsModal({
                 <Text
                   className={`text-sm font-medium ${effectiveTab === "settings" ? "text-white" : "text-slate-500"}`}
                 >
-                  Settings
+                  {t("settings.title")}
                 </Text>
               </Pressable>
               <Pressable
@@ -386,7 +380,7 @@ export function SettingsModal({
                 <Text
                   className={`text-sm font-medium ${effectiveTab === "connect" ? "text-white" : "text-slate-500"}`}
                 >
-                  Connect
+                  {t("settings.connect")}
                 </Text>
               </Pressable>
               {showPlanTab && (
@@ -402,7 +396,7 @@ export function SettingsModal({
                   <Text
                     className={`text-sm font-medium ${effectiveTab === "plan" ? "text-white" : "text-slate-500"}`}
                   >
-                    Plan
+                    {t("settings.plan")}
                   </Text>
                 </Pressable>
               )}
@@ -410,52 +404,61 @@ export function SettingsModal({
 
             {/* Settings tab */}
             {effectiveTab === "settings" && (
-              <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
+              <ScrollView
+                ref={settingsScrollRef}
+                className="px-4"
+                showsVerticalScrollIndicator={false}
+              >
                 <View className="mb-6">
                   <OptionList
                     layout="horizontal"
-                    label="Drone weight class"
+                    label={t("settings.weightClass")}
                     iconName="airplane-outline"
-                    options={WEIGHT_CLASS_OPTIONS}
+                    options={weightClassOptions(t)}
                     value={settings.droneWeightClass}
                     onSelect={setDroneWeightClass}
                     getKey={(id) => id}
                   />
                   <OptionList
                     layout="horizontal"
-                    label="Units"
+                    label={t("settings.units")}
                     iconName="thermometer-outline"
-                    options={UNITS_OPTIONS}
+                    options={unitOptions(t)}
                     value={settings.units}
                     onSelect={setUnits}
                     getKey={(id) => id}
                   />
                   <OptionList
                     layout="horizontal"
-                    label="Wind unit"
+                    label={t("settings.windUnit")}
                     iconName="flag-outline"
-                    options={WIND_OPTIONS}
+                    options={windOptions(t)}
                     value={settings.windUnit}
                     onSelect={setWindUnit}
                     getKey={(id) => id}
                   />
                   <OptionList
                     layout="horizontal"
-                    label="Time format"
+                    label={t("settings.timeFormat")}
                     iconName="time-outline"
-                    options={TIME_OPTIONS}
+                    options={timeOptions(t)}
                     value={settings.timeFormat}
                     onSelect={setTimeFormat}
                     getKey={(id) => id}
                   />
                   <OptionList
                     layout="horizontal"
-                    label="Compass"
+                    label={t("settings.compass")}
                     iconName="compass-outline"
-                    options={COMPASS_OPTIONS}
+                    options={onOffOptions}
                     value={settings.compassEnabled}
                     onSelect={setCompassEnabled}
                     getKey={(id) => (id ? "on" : "off")}
+                  />
+                  <LanguagePicker
+                    value={settings.language}
+                    onSelect={setLanguage}
+                    onOpened={() => settingsScrollRef.current?.scrollToEnd()}
                   />
                 </View>
               </ScrollView>
@@ -466,7 +469,7 @@ export function SettingsModal({
               <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
                 <View className="mb-6">
                   <Text className="text-slate-500 text-xs mb-3 uppercase tracking-widest font-medium">
-                    Feedback
+                    {caps(t("settings.feedback"))}
                   </Text>
                   <Pressable
                     onPress={handleBugReport}
@@ -475,7 +478,7 @@ export function SettingsModal({
                     <View className="flex-row items-center gap-3">
                       <Ionicons name="bug-outline" size={20} color="#f87171" />
                       <Text className="text-white text-sm font-medium">
-                        Report a Bug
+                        {t("settings.reportBug")}
                       </Text>
                     </View>
                     <Ionicons
@@ -492,7 +495,7 @@ export function SettingsModal({
                     <View className="flex-row items-center gap-3">
                       <Ionicons name="bulb-outline" size={20} color="#facc15" />
                       <Text className="text-white text-sm font-medium">
-                        Suggest a Feature
+                        {t("settings.suggestFeature")}
                       </Text>
                     </View>
                     <Ionicons
@@ -505,7 +508,7 @@ export function SettingsModal({
 
                 <View className="mb-6">
                   <Text className="text-slate-500 text-xs mb-3 uppercase tracking-widest font-medium">
-                    Community
+                    {caps(t("settings.community"))}
                   </Text>
                   <Pressable
                     onPress={handleRateApp}
@@ -514,7 +517,7 @@ export function SettingsModal({
                     <View className="flex-row items-center gap-3">
                       <Ionicons name="star-outline" size={20} color="#fb923c" />
                       <Text className="text-white text-sm font-medium">
-                        Rate DronePal
+                        {t("settings.rate")}
                       </Text>
                     </View>
                     <Ionicons
@@ -531,7 +534,7 @@ export function SettingsModal({
                     <View className="flex-row items-center gap-3">
                       <Ionicons name="logo-tiktok" size={20} color="#94a3b8" />
                       <Text className="text-white text-sm font-medium">
-                        Follow us on TikTok
+                        {t("settings.tiktok")}
                       </Text>
                     </View>
                     <Ionicons name="open-outline" size={16} color="#475569" />
@@ -540,7 +543,7 @@ export function SettingsModal({
 
                 <View className="mb-6">
                   <Text className="text-slate-500 text-xs mb-3 uppercase tracking-widest font-medium">
-                    Business
+                    {caps(t("settings.business"))}
                   </Text>
                   <Pressable
                     onPress={handlePartnership}
@@ -553,7 +556,7 @@ export function SettingsModal({
                         color="#818cf8"
                       />
                       <Text className="text-white text-sm font-medium">
-                        Work with Us
+                        {t("settings.workWithUs")}
                       </Text>
                     </View>
                     <Ionicons
@@ -570,15 +573,15 @@ export function SettingsModal({
             {effectiveTab === "plan" && (
               <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
                 <View className="mb-4 py-3 px-4 rounded-xl bg-muted/40 border border-border">
-                  <Text className="text-slate-400 text-sm">Current plan</Text>
+                  <Text className="text-slate-400 text-sm">{t("settings.currentPlan")}</Text>
                   <Text className="text-white font-semibold text-lg mt-0.5">
-                    {isPro ? planLabel : "Free"}
+                    {isPro ? planLabel : t("settings.free")}
                   </Text>
                 </View>
 
                 {isPro ? (
                   <>
-                    {planLabel === "Monthly" && (
+                    {plan === "monthly" && (
                       <Pressable
                         onPress={async () => {
                           onClose();
@@ -593,11 +596,13 @@ export function SettingsModal({
                         />
                         <View className="flex-1">
                           <Text className="text-white font-medium">
-                            Manage in{" "}
-                            {Platform.OS === "ios" ? "App Store" : "Play Store"}
+                            {t("settings.manageIn", {
+                              store:
+                                Platform.OS === "ios" ? "App Store" : "Play Store",
+                            })}
                           </Text>
                           <Text className="text-slate-400 text-sm mt-0.5">
-                            Cancel, update payment, or change plan
+                            {t("settings.manageHint")}
                           </Text>
                         </View>
                         <Ionicons
@@ -608,27 +613,24 @@ export function SettingsModal({
                       </Pressable>
                     )}
 
-                    {planLabel === "Monthly" && (
+                    {plan === "monthly" && (
                       <View className="mb-6 p-4 rounded-xl bg-safe-green/10 border border-safe-green/30">
                         <Text className="text-safe-green font-semibold mb-1">
-                          Tip: Save money with Pro Lifetime
+                          {t("settings.tipTitle")}
                         </Text>
                         <Text className="text-slate-300 text-sm">
-                          Pay once and never worry about renewals. Upgrade to
-                          Pro Lifetime to lock in your Pro benefits forever.
+                          {t("settings.tipBody")}
                         </Text>
                       </View>
                     )}
 
-                    {planLabel === "Lifetime" && (
+                    {plan === "lifetime" && (
                       <View className="mb-6 p-4 rounded-xl bg-safe-green/10 border border-safe-green/30">
                         <Text className="text-safe-green font-semibold mb-1">
-                          Thank you for supporting DronePal
+                          {t("settings.lifetimeTitle")}
                         </Text>
                         <Text className="text-slate-300 text-sm">
-                          Your Lifetime purchase unlocks Pro benefits forever.
-                          You'll also receive any future features and
-                          improvements we add to the app at no extra cost.
+                          {t("settings.lifetimeBody")}
                         </Text>
                       </View>
                     )}
@@ -644,10 +646,10 @@ export function SettingsModal({
                     <Ionicons name="rocket-outline" size={22} color="#FFC682" />
                     <View className="flex-1">
                       <Text className="text-white font-medium">
-                        Upgrade to Pro
+                        {t("settings.upgrade")}
                       </Text>
                       <Text className="text-slate-400 text-sm mt-0.5">
-                        Unlock the full DronePal experience
+                        {t("settings.upgradeHint")}
                       </Text>
                     </View>
                     <Ionicons
@@ -663,7 +665,7 @@ export function SettingsModal({
                     layout="horizontal"
                     label="Pro plan (dev)"
                     iconName="flask-outline"
-                    options={COMPASS_OPTIONS}
+                    options={onOffOptions}
                     value={devProEnabled}
                     onSelect={setDevProEnabled}
                     getKey={(id) => (id ? "on" : "off")}

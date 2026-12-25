@@ -1,4 +1,5 @@
-import type { AirportType } from "../api/airports";
+import type { AirportType } from "../utils/airports";
+import { t } from "../i18n";
 
 /** Shared orange for large + medium on the map (medium tone — large hubs are rare). */
 const BIG_AIRPORT_MAP_COLOR = "#f97316";
@@ -27,15 +28,6 @@ export const AIRPORT_TYPE_MARKER_ICON: Record<
   seaplane_base: { family: "ionicons", name: "airplane" },
 };
 
-/** Display labels (map callout, etc.). Large + medium share "Big Airport". */
-export const AIRPORT_TYPE_LABELS: Record<AirportType, string> = {
-  large_airport: "Big Airport",
-  medium_airport: "Big Airport",
-  small_airport: "Small Airport",
-  heliport: "Helicopter Airport",
-  seaplane_base: "Seaplane Airport",
-};
-
 export const MAP_AIRPORT_LEGEND_KEYS = [
   "big",
   "small",
@@ -48,32 +40,27 @@ export type MapAirportLegendKey = (typeof MAP_AIRPORT_LEGEND_KEYS)[number];
 /** Map legend / filter rows (large + medium merged as "big"). */
 export const MAP_AIRPORT_LEGEND_ENTRIES: readonly {
   key: MapAirportLegendKey;
-  label: string;
   color: string;
   /** API types included in this legend row (for docs / tooling). */
   types: readonly AirportType[];
 }[] = [
   {
     key: "big",
-    label: "Big Airport",
     color: BIG_AIRPORT_MAP_COLOR,
     types: ["large_airport", "medium_airport"],
   },
   {
     key: "small",
-    label: "Small Airport",
     color: AIRPORT_TYPE_COLORS.small_airport,
     types: ["small_airport"],
   },
   {
     key: "heliport",
-    label: "Helicopter Airport",
     color: AIRPORT_TYPE_COLORS.heliport,
     types: ["heliport"],
   },
   {
     key: "seaplane",
-    label: "Seaplane Airport",
     color: AIRPORT_TYPE_COLORS.seaplane_base,
     types: ["seaplane_base"],
   },
@@ -107,8 +94,9 @@ export function defaultAirportLegendVisibility(): Record<
   };
 }
 
+/** Display label (map callout, etc.). Large + medium share "Big Airport". */
 export function getAirportTypeLabel(type: AirportType): string {
-  return AIRPORT_TYPE_LABELS[type] ?? type.replace(/_/g, " ");
+  return t(`map.type.${airportTypeToLegendKey(type)}`);
 }
 
 export const AIRPORT_TYPE_RADIUS_M: Record<AirportType, number> = {

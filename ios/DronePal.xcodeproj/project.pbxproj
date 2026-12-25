@@ -15,7 +15,9 @@
 		465C811635B353CCCECDC809 /* libPods-DronePal.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D5D80F686A0271FF6D16EB9C /* libPods-DronePal.a */; };
 		4AC87B936D9CF8599A9B3528 /* DronePalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAF3FDA47D4B0DDC3B02F08 /* DronePalWidget.swift */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		C25FEB37C6EB39CEBE6EF9EF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 526F5F60DB78008D0713C1A4 /* InfoPlist.strings */; };
 		C90668EE4FC39F7BA753F9B7 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 69CB6FBBE5925AD5E282726F /* Foundation.framework */; };
+		EE6395482AF2EFEE57091519 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4AF977F0F20DBB9FD142F584 /* Localizable.strings */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -44,24 +46,42 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		122C7FBD2B2B79108733E130 /* pt-BR */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* DronePal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DronePal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = DronePal/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = DronePal/Info.plist; sourceTree = "<group>"; };
+		15CBF6149829041FBB997EF8 /* es */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		209A8E7ADE505D49414C3728 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = DronePal/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		26699927EE5CF279B08B907C /* pl */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3E2E4A1FF5177B975D16B423 /* DronePalWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DronePalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4BE6710E0DC5BA6D59F6D7F4 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		52AFEF9C60C27E5C81EE44AC /* it */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
+		564BA12C5CE84D4FDFDCCD46 /* pt-BR */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "DronePal/pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		58CC027BC1F587ACF8BF77D4 /* DronePalWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = DronePalWidget.entitlements; sourceTree = "<group>"; };
+		62CDF0BC8F6518A1FDA9D7E8 /* bg */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = bg; path = DronePal/bg.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		69CB6FBBE5925AD5E282726F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		713C35F2BBF038AC7A97DDDD /* pl */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = pl; path = DronePal/pl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		840B5607A3EDFA01BCBBC8DA /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = DronePal/en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		85264BBA7F0A2B7426F909A2 /* tr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = tr; path = DronePal/tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		9645CD285A70ADA31699B009 /* es */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = es; path = DronePal/es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = DronePal/SplashScreen.storyboard; sourceTree = "<group>"; };
+		ABA43BEEE83ED58E5E727F70 /* tr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B2071E999091AC4E562D7E43 /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fr; path = DronePal/fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B9E4B1859B0E8E29FA10490A /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
+		BDFEAA998094F5E32A24EECF /* it */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = it; path = DronePal/it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C9EC1A593DFAD75DE717B4C8 /* de */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = de; path = DronePal/de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		CE084D4F82E425F0D65408FB /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-DronePal/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		D5D80F686A0271FF6D16EB9C /* libPods-DronePal.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-DronePal.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D76092BE644AA295C0D48E2F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DFAF3FDA47D4B0DDC3B02F08 /* DronePalWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DronePalWidget.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		ED297933CCE5601F6AAEFA7C /* de */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EEF412925E29D3230247BFED /* Pods-DronePal.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-DronePal.debug.xcconfig"; path = "Target Support Files/Pods-DronePal/Pods-DronePal.debug.xcconfig"; sourceTree = "<group>"; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = DronePal/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* DronePal-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "DronePal-Bridging-Header.h"; path = "DronePal/DronePal-Bridging-Header.h"; sourceTree = "<group>"; };
 		FC8B9954C8CD2B44C737B7A1 /* Pods-DronePal.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-DronePal.release.xcconfig"; path = "Target Support Files/Pods-DronePal/Pods-DronePal.release.xcconfig"; sourceTree = "<group>"; };
+		FFED475DD1276C9C29665042 /* bg */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = bg; path = bg.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +122,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				209A8E7ADE505D49414C3728 /* PrivacyInfo.xcprivacy */,
+				526F5F60DB78008D0713C1A4 /* InfoPlist.strings */,
 			);
 			name = DronePal;
 			sourceTree = "<group>";
@@ -163,6 +184,7 @@
 				DFAF3FDA47D4B0DDC3B02F08 /* DronePalWidget.swift */,
 				D76092BE644AA295C0D48E2F /* Info.plist */,
 				58CC027BC1F587ACF8BF77D4 /* DronePalWidget.entitlements */,
+				4AF977F0F20DBB9FD142F584 /* Localizable.strings */,
 			);
 			name = DronePalWidget;
 			path = DronePalWidget;
@@ -258,6 +280,14 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				fr,
+				es,
+				it,
+				pl,
+				"pt-BR",
+				tr,
+				bg,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
@@ -279,6 +309,7 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				36F18177DA058FF865A585A9 /* PrivacyInfo.xcprivacy in Resources */,
+				C25FEB37C6EB39CEBE6EF9EF /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -286,6 +317,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EE6395482AF2EFEE57091519 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -376,6 +408,7 @@
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXUpdates/EXUpdates.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoDevice/ExpoDevice_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoLocalization/ExpoLocalization_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/Google-Mobile-Ads-SDK/GoogleMobileAdsResources.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/GoogleUserMessagingPlatform/UserMessagingPlatformResources.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/PurchasesHybridCommon/PurchasesHybridCommon.bundle",
@@ -400,6 +433,7 @@
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EXUpdates.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoDevice_privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoFileSystem_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoLocalization_privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleMobileAdsResources.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/UserMessagingPlatformResources.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PurchasesHybridCommon.bundle",
@@ -475,6 +509,41 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin PBXVariantGroup section */
+		4AF977F0F20DBB9FD142F584 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				4BE6710E0DC5BA6D59F6D7F4 /* en */,
+				ED297933CCE5601F6AAEFA7C /* de */,
+				B9E4B1859B0E8E29FA10490A /* fr */,
+				15CBF6149829041FBB997EF8 /* es */,
+				52AFEF9C60C27E5C81EE44AC /* it */,
+				26699927EE5CF279B08B907C /* pl */,
+				122C7FBD2B2B79108733E130 /* pt-BR */,
+				ABA43BEEE83ED58E5E727F70 /* tr */,
+				FFED475DD1276C9C29665042 /* bg */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		526F5F60DB78008D0713C1A4 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				840B5607A3EDFA01BCBBC8DA /* en */,
+				C9EC1A593DFAD75DE717B4C8 /* de */,
+				B2071E999091AC4E562D7E43 /* fr */,
+				9645CD285A70ADA31699B009 /* es */,
+				BDFEAA998094F5E32A24EECF /* it */,
+				713C35F2BBF038AC7A97DDDD /* pl */,
+				564BA12C5CE84D4FDFDCCD46 /* pt-BR */,
+				85264BBA7F0A2B7426F909A2 /* tr */,
+				62CDF0BC8F6518A1FDA9D7E8 /* bg */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -483,7 +552,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = DronePal/DronePal.entitlements;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2UNNRK9L5Q;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -498,7 +567,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -522,7 +591,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = DronePal/DronePal.entitlements;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2UNNRK9L5Q;
 				INFOPLIST_FILE = DronePal/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Drone Pal";
@@ -532,7 +601,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -554,7 +623,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = DronePalWidget/DronePalWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2UNNRK9L5Q;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DronePalWidget/Info.plist;
@@ -566,7 +635,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.shadev.drone-pal.widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -702,7 +771,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = DronePalWidget/DronePalWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2UNNRK9L5Q;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DronePalWidget/Info.plist;
@@ -714,7 +783,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.shadev.drone-pal.widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";

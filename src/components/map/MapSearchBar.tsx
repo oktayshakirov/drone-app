@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SearchResult } from "./mapUtils";
+import { useT } from "../../i18n/useT";
 
 interface MapSearchBarProps {
   visible: boolean;
@@ -30,6 +31,7 @@ export function MapSearchBar({
   onSelectResult,
   keyExtractor,
 }: MapSearchBarProps) {
+  const t = useT();
   if (!visible) return null;
 
   return (
@@ -38,13 +40,13 @@ export function MapSearchBar({
         <Ionicons name="search" size={18} color="#64748b" />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search place or address…"
+          placeholder={t("map.searchPlaceholder")}
           placeholderTextColor="#64748b"
           value={searchQuery}
           onChangeText={onSearchQueryChange}
           autoFocus
           returnKeyType="search"
-          accessibilityLabel="Search place or address"
+          accessibilityLabel={t("map.searchPlace")}
           autoCorrect={false}
           autoCapitalize="none"
         />

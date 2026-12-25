@@ -14,6 +14,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const SEARCH_DEBOUNCE_MS = 300;
@@ -44,21 +46,22 @@ export function LocationPickerModal({
   onUseCurrent,
   currentPlaceName,
 }: LocationPickerModalProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState(false);
 
   const searchPlaces = useCallback(async (q: string) => {
     const trimmed = q.trim();
     if (!trimmed) {
       setResults([]);
-      setSearchError(null);
+      setSearchError(false);
       return;
     }
     setSearching(true);
-    setSearchError(null);
+    setSearchError(false);
     try {
       const url = `${NOMINATIM_URL}?q=${encodeURIComponent(trimmed)}&format=json&limit=5`;
       const res = await fetch(url, {
@@ -68,7 +71,7 @@ export function LocationPickerModal({
       const data = await res.json();
       setResults(Array.isArray(data) ? data : []);
     } catch (e) {
-      setSearchError("Could not search. Try again.");
+      setSearchError(true);
       setResults([]);
     } finally {
       setSearching(false);
@@ -80,7 +83,7 @@ export function LocationPickerModal({
       if (!visible) {
         setQuery("");
         setResults([]);
-        setSearchError(null);
+        setSearchError(false);
       }
       return;
     }
@@ -128,10 +131,10 @@ export function LocationPickerModal({
           >
             <View className="w-12 h-1 bg-slate-600 rounded-full self-center mb-3" />
             <View className="px-4 pb-6">
-              <Text className="section-label mb-2">Choose location</Text>
+              <Text className="section-label mb-2">{caps(t("location.choose"))}</Text>
               <TextInput
                 className="bg-surface border border-border rounded-xl px-4 py-3 text-white text-base mb-3"
-                placeholder="Search city or address..."
+                placeholder={t("location.placeholder")}
                 placeholderTextColor="#64748b"
                 value={query}
                 onChangeText={setQuery}
@@ -146,7 +149,7 @@ export function LocationPickerModal({
             )}
             {searchError && (
               <Text className="text-danger-red text-sm mb-2">
-                {searchError}
+                {t("location.failed")}
               </Text>
             )}
             {currentPlaceName && (
@@ -158,7 +161,7 @@ export function LocationPickerModal({
                 <Ionicons name="locate" size={22} color="#94a3b8" />
                 <View className="flex-1">
                   <Text className="text-white font-medium">
-                    Use current location
+                    {t("location.useCurrent")}
                   </Text>
                   <Text
                     className="text-slate-400 text-sm mt-0.5"
@@ -195,7 +198,7 @@ export function LocationPickerModal({
               results.length === 0 &&
               !searchError && (
                 <Text className="text-slate-400 text-sm py-4">
-                  No places found. Try a different search.
+                  {t("location.none")}
                 </Text>
               )}
           </View>

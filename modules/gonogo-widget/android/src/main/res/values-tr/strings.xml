@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gonogo_widget_label">Uçmalı mı?</string>
+  <string name="gonogo_widget_description">Şu anki uçuş koşulları tek bakışta.</string>
+  <string name="gonogo_widget_go">Uç</string>
+  <string name="gonogo_widget_caution">Dikkat</string>
+  <string name="gonogo_widget_no_go">Uçma</string>
+  <string name="gonogo_widget_open_app">Uygulamayı aç</string>
+  <string name="gonogo_widget_upgrade">Pro\'ya geç</string>
+</resources>

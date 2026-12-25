@@ -13,6 +13,8 @@ import { WindCard } from "../conditions/WindCard";
 import { SunshineCurveCard } from "../conditions/SunshineCurveCard";
 import { InfoList, type InfoListItem } from "../ui/InfoList";
 import { getGoldenBlueHours, type TimeRange } from "../../utils/sunTimes";
+import { caps, t, type TextKey } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 /** Data to show the weather condition (hero-style) in the info modal when metricKey is "weather". */
 export interface WeatherPreviewData {
@@ -53,10 +55,10 @@ interface InfoModalProps {
   goNotify?: { armed: boolean; onToggle: () => void } | null;
 }
 
-const STATUS_LABELS: Record<SafetyStatus, string> = {
-  green: "Go",
-  yellow: "Caution",
-  red: "No-Go",
+const STATUS_LABELS: Record<SafetyStatus, TextKey> = {
+  green: "status.go",
+  yellow: "status.caution",
+  red: "status.noGo",
 };
 
 const STATUS_COLORS = {
@@ -80,7 +82,7 @@ function ConditionRow({ item }: { item: ConditionBreakdownItem }) {
           <Text className="text-slate-400 text-sm mt-0.5">{item.detail}</Text>
         </View>
       </View>
-      <Text className={`font-semibold text-base ${style.text}`}>{item.value}</Text>
+      <Text className={`ml-2 max-w-[45%] text-right font-semibold text-base ${style.text}`}>{item.value}</Text>
     </View>
   );
 }
@@ -136,13 +138,14 @@ function ConditionPreviewBlock({
 /** Single condition status row (Go / Caution / No-Go) for info modals. */
 function ConditionStatusRow({ status }: { status: SafetyStatus }) {
   const style = STATUS_COLORS[status];
-  const label = STATUS_LABELS[status];
+  const t = useT();
+  const label = t(STATUS_LABELS[status]);
   const color = status === "green" ? "#22c55e" : status === "yellow" ? "#eab308" : "#ef4444";
   return (
     <View className={`flex-row items-center justify-between gap-2 py-2.5 px-3 rounded-lg ${style.bg} mb-4`}>
       <View className="flex-row items-center gap-2 flex-1 min-w-0">
         <Ionicons name={style.icon} size={22} color={color} />
-        <Text className="text-white font-medium text-base">Current status</Text>
+        <Text className="text-white font-medium text-base">{t("info.currentStatus")}</Text>
       </View>
       <Text className={`font-semibold text-base ${style.text}`}>{label}</Text>
     </View>
@@ -151,7 +154,7 @@ function ConditionStatusRow({ status }: { status: SafetyStatus }) {
 
 /** Format hour offset for forecast labels. */
 function formatHourLabel(index: number): string {
-  return index === 0 ? "Now" : `In ${index}h`;
+  return index === 0 ? t("info.now") : t("info.inHours", { n: index });
 }
 
 /** Metrics that support hourly forecast display. */
@@ -176,6 +179,7 @@ function ForecastBlock({
   windUnit,
   useImperial,
 }: ForecastBlockProps) {
+  const t = useT();
   const indices = [0, 6, 12, 18, 24].filter((i) => i < hourly.length);
   if (indices.length === 0) return null;
 
@@ -197,7 +201,7 @@ function ForecastBlock({
     return { label, value };
   });
 
-  return <InfoList title="24h forecast" items={items} />;
+  return <InfoList title={t("info.forecast24h")} items={items} />;
 }
 
 /** Compact "Notify me when it's Go" toggle row for the flight conditions modal. */
@@ -208,15 +212,14 @@ function GoNotifyRow({
   armed: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onToggle}
       className="flex-row items-center justify-between gap-2 py-2.5 px-3 rounded-lg bg-card border border-border mb-4 active:opacity-80"
       accessibilityRole="button"
       accessibilityLabel={
-        armed
-          ? "Go alert set. Tap to cancel."
-          : "Notify me when conditions are Go"
+        armed ? t("info.alertSetHint") : t("info.notifyMeHint")
       }
     >
       <View className="flex-row items-center gap-2 flex-1 min-w-0">
@@ -226,7 +229,7 @@ function GoNotifyRow({
           color={armed ? "#22c55e" : "#94a3b8"}
         />
         <Text className="text-white font-medium text-base">
-          {armed ? "Go alert set" : "Notify me when it's Go"}
+          {armed ? t("info.alertSet") : t("info.notifyMe")}
         </Text>
       </View>
       <Text
@@ -236,7 +239,7 @@ function GoNotifyRow({
             : "text-slate-400 text-sm"
         }
       >
-        {armed ? "On" : "Off"}
+        {armed ? t("common.on") : t("common.off")}
       </Text>
     </Pressable>
   );
@@ -256,6 +259,7 @@ function GoldenBlueHoursBlock({
   formatSunTime: (iso: string, use24h: boolean) => string;
   use24h: boolean;
 }) {
+  const t = useT();
   const hours = React.useMemo(() => {
     const anchor = sunrise ? new Date(sunrise) : new Date();
     const date = Number.isNaN(anchor.getTime()) ? new Date() : anchor;
@@ -266,17 +270,17 @@ function GoldenBlueHoursBlock({
     label,
     value: range ? formatSunTime(range.start.toISOString(), use24h) : "—",
     subValue: range
-      ? `to ${formatSunTime(range.end.toISOString(), use24h)}`
+      ? t("info.until", { time: formatSunTime(range.end.toISOString(), use24h) })
       : undefined,
   });
 
   const golden = [
-    toItem("Morning", hours.morningGolden),
-    toItem("Evening", hours.eveningGolden),
+    toItem(t("info.morning"), hours.morningGolden),
+    toItem(t("info.evening"), hours.eveningGolden),
   ];
   const blue = [
-    toItem("Morning", hours.morningBlue),
-    toItem("Evening", hours.eveningBlue),
+    toItem(t("info.morning"), hours.morningBlue),
+    toItem(t("info.evening"), hours.eveningBlue),
   ];
 
   const noneAvailable =
@@ -288,8 +292,8 @@ function GoldenBlueHoursBlock({
 
   return (
     <>
-      <InfoList title="Golden hour" items={golden} />
-      <InfoList title="Blue hour" items={blue} />
+      <InfoList title={t("info.goldenHour")} items={golden} />
+      <InfoList title={t("info.blueHour")} items={blue} />
     </>
   );
 }
@@ -333,6 +337,7 @@ export function InfoModal({
   longitude,
   goNotify,
 }: InfoModalProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const info = metricKey ? getInfo(metricKey) : null;
   const showForecast =
@@ -429,7 +434,7 @@ export function InfoModal({
               )}
               {showBreakdown && (
                 <View className="mt-2">
-                  <Text className="section-label text-base mb-2">Current conditions</Text>
+                  <Text className="section-label text-base mb-2">{caps(t("info.currentConditions"))}</Text>
                   {conditionBreakdown!.map((item) => (
                     <ConditionRow key={item.id} item={item} />
                   ))}
@@ -438,7 +443,7 @@ export function InfoModal({
             </ScrollView>
           ) : (
             <Text className="text-slate-400 text-base pb-6">
-              No details for this metric.
+              {t("info.noDetails")}
             </Text>
           )}
         </Pressable>

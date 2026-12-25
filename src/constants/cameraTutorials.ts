@@ -11,12 +11,28 @@ import type { ImageSourcePropType } from "react-native";
 
 export type CameraTutorialAccess = "free" | "pro";
 
+export type CameraTutorialId =
+  | "night-hyperlapse"
+  | "day-hyperlapse"
+  | "golden-hour"
+  | "bright-sunny-day"
+  | "overcast-light"
+  | "winter-snow"
+  | "blue-hour"
+  | "city-day-night"
+  | "real-estate"
+  | "landscape-reveal"
+  | "water-ocean"
+  | "fog-mood"
+  | "tracking-cars-action"
+  | "night-city-cinematic"
+  | "sunset-silhouette";
+
 export interface CameraTutorial {
-  id: string;
-  title: string;
+  /** Also names its texts: `tutorials.<id>.title` and `tutorials.<id>.body`. */
+  id: CameraTutorialId;
   iconName: string;
   access: CameraTutorialAccess;
-  description?: string;
   iso?: string;
   shutter?: string;
   nd?: string;
@@ -28,9 +44,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "night-hyperlapse",
     iconName: "moon-outline",
-    title: "Night Hyperlapse",
-    description:
-      "Create a smooth, dramatic night motion feel with clean light trails. The goal is a stable, low-light hyperlapse that feels cinematic.",
     access: "free",
     fps: "24fps",
     iso: "600",
@@ -41,9 +54,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "day-hyperlapse",
     iconName: "videocam-outline",
-    title: "Day Hyperlapse",
-    description:
-      "Compress daytime movement into a fast, energetic sequence. The goal is a clean, flicker-free hyperlapse with natural motion blur.",
     access: "free",
     fps: "24fps",
     iso: "100",
@@ -54,9 +64,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "golden-hour",
     iconName: "partly-sunny-outline",
-    title: "Golden Hour",
-    description:
-      "Capture warm, soft light with balanced contrast and rich color. The goal is polished cinematic footage with maximum visual depth.",
     access: "free",
     fps: "24fps",
     iso: "100",
@@ -67,9 +74,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "bright-sunny-day",
     iconName: "sunny-outline",
-    title: "Bright Sunny Day",
-    description:
-      "Keep harsh daylight controlled while preserving natural motion blur. The goal is crisp cinematic footage without blown highlights.",
     access: "pro",
     fps: "24fps",
     iso: "100",
@@ -80,9 +84,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "overcast-light",
     iconName: "cloud-outline",
-    title: "Overcast Light",
-    description:
-      "Use even cloud light for clean exposure and consistent tones. The goal is neutral, usable footage that grades easily.",
     access: "pro",
     fps: "24fps",
     iso: "100–200",
@@ -93,9 +94,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "winter-snow",
     iconName: "snow-outline",
-    title: "Winter Snow",
-    description:
-      "Control extreme winter brightness and reflective surfaces. The goal is detailed footage with preserved snow texture and no clipping.",
     access: "pro",
     fps: "24fps",
     iso: "100",
@@ -106,9 +104,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "blue-hour",
     iconName: "moon-outline",
-    title: "Blue Hour",
-    description:
-      "Capture twilight atmosphere before full night with controlled noise. The goal is moody footage with smooth gradients and city glow.",
     access: "pro",
     fps: "24fps",
     iso: "400–800",
@@ -119,9 +114,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "city-day-night",
     iconName: "business-outline",
-    title: "City Day → Night",
-    description:
-      "Hold visual consistency through a changing day-to-night scene. The goal is a seamless transition shot without color or exposure jumps.",
     access: "pro",
     fps: "24fps",
     iso: "100–800",
@@ -132,9 +124,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "real-estate",
     iconName: "home-outline",
-    title: "Real Estate",
-    description:
-      "Present property shape, layout, and surroundings clearly and professionally. The goal is clean, trustworthy footage that sells the location.",
     access: "pro",
     fps: "30fps",
     iso: "100",
@@ -145,9 +134,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "landscape-reveal",
     iconName: "triangle-outline",
-    title: "Landscape Reveal",
-    description:
-      "Build scale and drama during a slow reveal movement. The goal is expansive cinematic footage with strong depth and detail.",
     access: "pro",
     fps: "24fps",
     iso: "100",
@@ -158,9 +144,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "water-ocean",
     iconName: "water-outline",
-    title: "Water / Ocean",
-    description:
-      "Render water motion with a premium cinematic look and controlled glare. The goal is smooth, textured footage with clean highlights.",
     access: "pro",
     fps: "24fps",
     iso: "100",
@@ -171,9 +154,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "fog-mood",
     iconName: "cloudy-outline",
-    title: "Fog Mood",
-    description:
-      "Preserve atmosphere and soft tonal separation in low-contrast light. The goal is moody footage that stays clear and readable.",
     access: "pro",
     fps: "24fps",
     iso: "100–400",
@@ -184,9 +164,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "tracking-cars-action",
     iconName: "car-sport-outline",
-    title: "Tracking / Action",
-    description:
-      "Follow fast subjects with clear direction and controlled motion blur. The goal is dynamic action footage that still feels cinematic.",
     access: "pro",
     fps: "60fps",
     iso: "100–400",
@@ -197,9 +174,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "night-city-cinematic",
     iconName: "business-outline",
-    title: "Night City",
-    description:
-      "Capture city lights at night while keeping noise under control. The goal is sharp, atmospheric footage with strong light contrast.",
     access: "pro",
     fps: "24fps",
     iso: "800–1600",
@@ -210,9 +184,6 @@ export const CAMERA_TUTORIALS: CameraTutorial[] = [
   {
     id: "sunset-silhouette",
     iconName: "sunny-outline",
-    title: "Sunset Silhouette",
-    description:
-      "Emphasize subject shape against a dramatic sky while protecting highlights. The goal is bold silhouette footage with a strong final frame.",
     access: "pro",
     fps: "24fps",
     iso: "100",

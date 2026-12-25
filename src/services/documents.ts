@@ -4,6 +4,7 @@ import type {
   DefaultDocumentTypeKey,
   PilotDocument,
 } from "../types/documents";
+import { t, type TextKey } from "../i18n";
 
 const DOCUMENTS_STORAGE_KEY = "dronepal_documents_v1";
 const DELETED_DEFAULT_TYPES_KEY = "dronepal_documents_deleted_defaults_v1";
@@ -13,6 +14,36 @@ const DEFAULT_DOCUMENTS: DefaultDocumentDefinition[] = [
   { typeKey: "pilot_registration", title: "Pilot Registration" },
   { typeKey: "insurance", title: "Insurance" },
 ];
+
+const DEFAULT_TITLE_KEYS: Record<DefaultDocumentTypeKey, TextKey> = {
+  drone_registration: "documents.droneRegistration",
+  pilot_registration: "documents.pilotRegistration",
+  insurance: "documents.insurance",
+};
+
+/**
+ * Title to show. The three standard documents are saved under their English title, so an untouched
+ * one appears in the app's language; a title the user typed stays as typed.
+ */
+export function documentTitle(
+  document: Pick<PilotDocument, "typeKey" | "title">,
+): string {
+  const standard = DEFAULT_DOCUMENTS.find((d) => d.typeKey === document.typeKey);
+  return standard && document.title === standard.title
+    ? t(DEFAULT_TITLE_KEYS[standard.typeKey])
+    : document.title;
+}
+
+/** The reverse of documentTitle, for saving: an unchanged standard title is stored in English. */
+export function storedDocumentTitle(
+  typeKey: PilotDocument["typeKey"],
+  title: string,
+): string {
+  const standard = DEFAULT_DOCUMENTS.find((d) => d.typeKey === typeKey);
+  return standard && title === t(DEFAULT_TITLE_KEYS[standard.typeKey])
+    ? standard.title
+    : title;
+}
 
 function makeId(): string {
   return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -227,7 +258,7 @@ export function createEmptyCustomDocument(): Omit<
   return {
     id: makeId(),
     typeKey: null,
-    title: "Untitled Document",
+    title: t("documents.untitled"),
     imageUri: undefined,
     additionalFields: [],
     isDefault: false,

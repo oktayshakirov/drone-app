@@ -7,6 +7,7 @@ import {
   type CameraTutorial,
 } from "../../constants/cameraTutorials";
 import { CameraTutorialDetailContent } from "./CameraTutorialDetailModal";
+import { useT } from "../../i18n/useT";
 
 export interface CameraTutorialListModalProps {
   visible: boolean;
@@ -29,6 +30,7 @@ export function CameraTutorialListModal({
   onSelectTutorial,
 }: CameraTutorialListModalProps) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   if (!visible) return null;
 
   const handleBackdropPress = () => {
@@ -62,10 +64,10 @@ export function CameraTutorialListModal({
           <View className="flex-row items-center justify-between px-4 pt-2 pb-2">
             <View className="flex-1 min-w-0 pr-2">
               <Text className="text-white text-lg font-semibold">
-                Camera tutorials
+                {t("grid.cameraTutorials")}
               </Text>
               <Text className="text-slate-400 text-xs mt-0.5">
-                Quick guides for cinematic drone shots
+                {t("tutorials.subtitle")}
               </Text>
             </View>
             <Pressable
@@ -83,6 +85,7 @@ export function CameraTutorialListModal({
           >
             <View className="flex-row flex-wrap justify-between">
               {CAMERA_TUTORIALS.map((tutorial) => {
+                const title = t(`tutorials.${tutorial.id}.title`);
                 const isProTutorial = tutorial.access === "pro";
                 const showLock = isProTutorial && !isPro;
                 return (
@@ -105,10 +108,10 @@ export function CameraTutorialListModal({
                       </View>
                       <Text
                         className="flex-1 text-white font-medium text-sm leading-5"
-                        numberOfLines={1}
+                        numberOfLines={2}
                         ellipsizeMode="tail"
                       >
-                        {tutorial.title}
+                        {title}
                       </Text>
                       <View className="flex-row items-center gap-0.5">
                         {showLock ? (
@@ -127,7 +130,7 @@ export function CameraTutorialListModal({
                     </View>
 
                     <View
-                      className="w-full overflow-hidden rounded-lg border border-border"
+                      className="mt-auto w-full overflow-hidden rounded-lg border border-border"
                       style={{ aspectRatio: 16 / 9 }}
                     >
                       {tutorial.exampleImage ? (
@@ -135,7 +138,7 @@ export function CameraTutorialListModal({
                           source={tutorial.exampleImage}
                           style={{ width: "100%", height: "100%" }}
                           resizeMode="cover"
-                          accessibilityLabel={`Preview image for ${tutorial.title}`}
+                          accessibilityLabel={t("tutorials.example", { title })}
                         />
                       ) : (
                         <View className="flex-1 items-center justify-center">

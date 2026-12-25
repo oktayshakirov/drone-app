@@ -10,12 +10,43 @@ import {
   formatWind,
   mpsToMph,
 } from "./conversions";
+import { conditionCodeToLabel } from "./weatherCondition";
+import { t } from "../i18n";
 
 /** Kp index: caution above 5, no-go above 6 (reference doc). */
 const KP_YELLOW = 5;
 const KP_RED = 7;
 /** UV index: caution above 7 (reference doc; no strict no-go for flight). */
 const UV_YELLOW = 8;
+
+/** What the weather itself allows, by WeatherKit condition code. Codes not listed are fine to fly in. */
+const CONDITION_STATUS: Record<string, SafetyStatus> = {
+  Drizzle: "yellow",
+  Rain: "yellow",
+  SunShowers: "yellow",
+  Sleet: "yellow",
+  WintryMix: "yellow",
+  Flurries: "yellow",
+  SunFlurries: "yellow",
+  Snow: "yellow",
+  HeavyRain: "red",
+  FreezingDrizzle: "red",
+  FreezingRain: "red",
+  HeavySnow: "red",
+  BlowingSnow: "red",
+  Blizzard: "red",
+  Hail: "red",
+  Thunderstorms: "red",
+  IsolatedThunderstorms: "red",
+  ScatteredThunderstorms: "red",
+  StrongStorms: "red",
+  TropicalStorm: "red",
+  Hurricane: "red",
+};
+
+function weatherCodeStatus(code: string | null): SafetyStatus {
+  return (code && CONDITION_STATUS[code]) || "green";
+}
 
 export interface ConditionBreakdownItem {
   id: string;
@@ -32,7 +63,7 @@ interface BreakdownDisplayOptions {
 
 /**
  * Per-condition status for display in the flight conditions info modal.
- * Order: Visibility, Wind speed, Wind gust, Precipitation, Kp index, UV index.
+ * Order: Weather, Visibility, Wind speed, Wind gust, Precipitation, Kp index, UV index.
  */
 export function getConditionBreakdown(
   current: CurrentWeatherSummary,
@@ -49,6 +80,7 @@ export function getConditionBreakdown(
   const kp = current.kpIndex ?? 0;
   const uv = current.uvIndex ?? 0;
 
+  const weatherStatus = weatherCodeStatus(current.conditionCode);
   const visibilityStatus: SafetyStatus =
     visibilityM < thresholds.visibilityMetersRed ? "red" : "green";
   const windSpeedStatus: SafetyStatus =
@@ -76,55 +108,67 @@ export function getConditionBreakdown(
 
   return [
     {
+      id: "weather",
+      label: t("grid.weather"),
+      status: weatherStatus,
+      value: conditionCodeToLabel(current.conditionCode),
+      detail: t(
+        weatherStatus === "red" ? "breakdown.weatherNoGo" : "breakdown.weatherCaution",
+      ),
+    },
+    {
       id: "visibility",
-      label: "Visibility",
+      label: t("grid.visibility"),
       status: visibilityStatus,
       value: visibilityValue,
-      detail: `No-go below ${visibilityThresholdText}`,
+      detail: t("breakdown.noGoBelow", { value: visibilityThresholdText }),
     },
     {
       id: "windSpeed",
-      label: "Wind speed",
+      label: t("breakdown.windSpeed"),
       status: windSpeedStatus,
       value: formatWind(current.wind.speedMps, options.windUnit),
-      detail: `Caution above ${windSpeedThresholdText}`,
+      detail: t("breakdown.cautionAbove", { value: windSpeedThresholdText }),
     },
     {
       id: "windGust",
-      label: "Wind gust",
+      label: t("breakdown.windGust"),
       status: windGustStatus,
       value: formatWind(
         current.wind.gustMps ?? current.wind.speedMps,
         options.windUnit,
       ),
-      detail: `No-go above ${windGustThresholdText}`,
+      detail: t("breakdown.noGoAbove", { value: windGustThresholdText }),
     },
     {
       id: "precipitation",
-      label: "Precipitation chance",
+      label: t("breakdown.precipitationChance"),
       status: precipStatus,
       value: `${precipChance}%`,
-      detail: `Caution above ${thresholds.precipitationChanceYellow}%`,
+      detail: t("breakdown.cautionAbove", {
+        value: `${thresholds.precipitationChanceYellow}%`,
+      }),
     },
     {
       id: "kpIndex",
-      label: "Kp index",
+      label: t("grid.kpIndex"),
       status: kpStatus,
       value: String(kp),
-      detail: `Caution ≥${KP_YELLOW}, no-go ≥${KP_RED}`,
+      detail: t("breakdown.cautionNoGoFrom", { caution: KP_YELLOW, noGo: KP_RED }),
     },
     {
       id: "uvIndex",
-      label: "UV index",
+      label: t("grid.uvIndex"),
       status: uvStatus,
       value: String(uv),
-      detail: `Caution above ${UV_YELLOW - 1}`,
+      detail: t("breakdown.cautionAbove", { value: UV_YELLOW - 1 }),
     },
   ];
 }
 
 /**
  * Evaluate Go/No-Go status from current weather and selected drone class thresholds.
+ * Includes the weather right now, because the chance of rain can be low while it is raining.
  * Includes Kp and UV: Kp ≥7 red, Kp ≥5 yellow; UV ≥8 yellow.
  * Order: RED first, then YELLOW, then GREEN.
  */
@@ -141,8 +185,10 @@ export function evaluateSafety(
   const precipChance = current.precipitationChancePercent ?? 0;
   const kp = current.kpIndex ?? 0;
   const uv = current.uvIndex ?? 0;
+  const weatherStatus = weatherCodeStatus(current.conditionCode);
 
   if (
+    weatherStatus === "red" ||
     windGustMph > thresholds.windGustMphRed ||
     visibilityM < thresholds.visibilityMetersRed ||
     kp >= KP_RED
@@ -150,6 +196,7 @@ export function evaluateSafety(
     return "red";
   }
   if (
+    weatherStatus === "yellow" ||
     windSpeedMph > thresholds.windSpeedMphYellow ||
     precipChance > thresholds.precipitationChanceYellow ||
     kp >= KP_YELLOW ||
@@ -164,7 +211,7 @@ export function evaluateSafety(
  *  Visibility/Kp/UV aren't forecast hourly; they fall back to evaluateSafety's benign defaults. */
 function hourlyToSummary(h: HourlyForecastItem): CurrentWeatherSummary {
   return {
-    conditionCode: null,
+    conditionCode: h.conditionCode ?? null,
     wind: {
       speedMps: h.windSpeedMps,
       gustMps: h.windGustMps,
@@ -187,7 +234,7 @@ function hourlyToSummary(h: HourlyForecastItem): CurrentWeatherSummary {
 
 /**
  * First upcoming time in the hourly forecast where conditions evaluate green
- * (based on the forecastable fields: wind speed, gust, precipitation chance).
+ * (based on the forecastable fields: weather, wind speed, gust, precipitation chance).
  * Returns null when no future hour in the forecast is green.
  */
 export function findNextGoTime(

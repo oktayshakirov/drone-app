@@ -3,7 +3,6 @@ import {
   View,
   Platform,
   StyleSheet,
-  type NativeSyntheticEvent,
 } from "react-native";
 import MapView, {
   Marker,
@@ -13,7 +12,7 @@ import MapView, {
 } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import type { Airport } from "../../api/airports";
+import type { Airport } from "../../utils/airports";
 import {
   getAirportPinColor,
   getAirportCircleRadiusM,
@@ -21,38 +20,19 @@ import {
   getAirportTypeLabel,
   AIRPORT_TYPE_MARKER_ICON,
 } from "../../constants/airportColors";
-import {
-  airportKey,
-  circleToPolygonCoords,
-  dedupeOverlappingAirportsKeepLargest,
-  distanceKm,
-  isValidMapCoordinate,
-  MAX_MAP_RENDERED_AIRPORTS,
-} from "./mapUtils";
+import type { MapRegion } from "./airportArea";
+import { airportKey, circleToPolygonCoords } from "./mapUtils";
 import type { MapType } from "../../types/settings";
+import { useT } from "../../i18n/useT";
 
 interface NoFlyZoneMapViewProps {
   latitude: number;
   longitude: number;
-  /** Viewport center for ordering which airports to draw when capped (not the user pin). */
-  viewCenterLat: number;
-  viewCenterLng: number;
+  /** Already reduced to the ones to draw, see pickAirportsToDraw. */
   airports: Airport[];
   mapRef: React.RefObject<React.ComponentRef<typeof MapView> | null>;
-  initialRegion: {
-    latitude: number;
-    longitude: number;
-    latitudeDelta: number;
-    longitudeDelta: number;
-  };
-  /** Once per camera move (before region updates) — use to cancel idle pipelines without high-frequency churn. */
-  onRegionChangeStart?: (
-    event: NativeSyntheticEvent<{ isGesture?: boolean }>,
-  ) => void;
-  onRegionChangeComplete: (region: {
-    latitude: number;
-    longitude: number;
-  }) => void;
+  initialRegion: MapRegion;
+  onRegionChangeComplete: (region: MapRegion) => void;
   mapType: MapType;
   onMapPress?: (coordinate: { latitude: number; longitude: number }) => void;
   selectedPoint?: {
@@ -62,46 +42,28 @@ interface NoFlyZoneMapViewProps {
   } | null;
 }
 
+/** Numbers the sets of airports drawn since the app started. */
+let lastSetId = 0;
+
 function NoFlyZoneMapViewInner({
   latitude,
   longitude,
-  viewCenterLat,
-  viewCenterLng,
   airports,
   mapRef,
   initialRegion,
-  onRegionChangeStart,
   onRegionChangeComplete,
   mapType,
   onMapPress,
   selectedPoint,
 }: NoFlyZoneMapViewProps) {
+  const t = useT();
   /**
    * ClusteredMapView + Circle/Polygon children caused AIRMap insertReactSubview crashes
    * (invalid index) when panning — the clusterer expects Marker-only children.
-   * Plain MapView + a render cap keeps the native tree stable and performant.
+   * Plain MapView + a cap on the airports keeps the native tree stable and performant.
    */
-  const airportsToDraw = useMemo(() => {
-    const valid = airports.filter((a) => isValidMapCoordinate(a.lat, a.lon));
-    const deduped = dedupeOverlappingAirportsKeepLargest(valid);
-    if (deduped.length <= MAX_MAP_RENDERED_AIRPORTS) return deduped;
-    const sortLat = isValidMapCoordinate(viewCenterLat, viewCenterLng)
-      ? viewCenterLat
-      : latitude;
-    const sortLng = isValidMapCoordinate(viewCenterLat, viewCenterLng)
-      ? viewCenterLng
-      : longitude;
-    return [...deduped]
-      .sort(
-        (a, b) =>
-          distanceKm(a.lat, a.lon, sortLat, sortLng) -
-          distanceKm(b.lat, b.lon, sortLat, sortLng),
-      )
-      .slice(0, MAX_MAP_RENDERED_AIRPORTS);
-  }, [airports, viewCenterLat, viewCenterLng, latitude, longitude]);
-
   const airportOverlays = useMemo(() => {
-    return airportsToDraw.map((airport) => {
+    return airports.map((airport) => {
       const radiusM = getAirportCircleRadiusM(airport.type);
       const fillColor = getAirportCircleFillColor(airport.type, 0.3);
       const strokeColor = getAirportPinColor(airport.type);
@@ -120,21 +82,14 @@ function NoFlyZoneMapViewInner({
             : null,
       };
     });
-  }, [airportsToDraw]);
+  }, [airports]);
 
   /**
    * When airport data updates, native Google/Apple map layers often skip repainting custom
-   * markers/overlays until the user moves the map. Bump an epoch when the *drawn* set changes
-   * so Circle/Polygon/Marker keys change and the native views remount with fresh geometry.
+   * markers/overlays until the user moves the map. Every new set of airports gets new keys,
+   * so the native views remount with fresh geometry.
    */
-  const drawnSetFingerprint = useMemo(
-    () => airportsToDraw.map((a) => airportKey(a)).join("|"),
-    [airportsToDraw],
-  );
-  const [overlayEpoch, setOverlayEpoch] = useState(0);
-  useEffect(() => {
-    setOverlayEpoch((e) => e + 1);
-  }, [drawnSetFingerprint]);
+  const setId = useMemo(() => ++lastSetId, [airports]);
 
   /** Briefly allow marker view bitmap updates after new data (pairs with epoch remount). */
   const [airportMarkerTracksView, setAirportMarkerTracksView] = useState(true);
@@ -142,7 +97,7 @@ function NoFlyZoneMapViewInner({
     setAirportMarkerTracksView(true);
     const t = setTimeout(() => setAirportMarkerTracksView(false), 750);
     return () => clearTimeout(t);
-  }, [drawnSetFingerprint]);
+  }, [airports]);
 
   return (
     <View style={styles.wrapper}>
@@ -155,7 +110,6 @@ function NoFlyZoneMapViewInner({
         showsUserLocation={false}
         showsMyLocationButton={false}
         toolbarEnabled={false}
-        onRegionChangeStart={onRegionChangeStart}
         onRegionChangeComplete={onRegionChangeComplete}
         onPress={(event) => {
           const c = event.nativeEvent.coordinate;
@@ -165,7 +119,7 @@ function NoFlyZoneMapViewInner({
       >
         <Marker
           coordinate={{ latitude, longitude }}
-          title="Current location"
+          title={t("map.currentLocation")}
           anchor={{ x: 0.5, y: 0.5 }}
           tracksViewChanges={false}
         >
@@ -184,7 +138,7 @@ function NoFlyZoneMapViewInner({
           }) =>
             Platform.OS === "ios" ? (
               <Circle
-                key={`c-${stableKey}-${overlayEpoch}`}
+                key={`c-${stableKey}-${setId}`}
                 center={{ latitude: airport.lat, longitude: airport.lon }}
                 radius={radiusM}
                 fillColor={fillColor}
@@ -193,7 +147,7 @@ function NoFlyZoneMapViewInner({
               />
             ) : (
               <Polygon
-                key={`c-${stableKey}-${overlayEpoch}`}
+                key={`c-${stableKey}-${setId}`}
                 coordinates={coordinates!}
                 fillColor={fillColor}
                 strokeColor={strokeColor}
@@ -204,13 +158,15 @@ function NoFlyZoneMapViewInner({
         {airportOverlays.map(
           ({ airport, stableKey, strokeColor: color, icon }) => (
             <Marker
-              key={`m-${stableKey}-${overlayEpoch}`}
+              key={`m-${stableKey}-${setId}`}
               coordinate={{
                 latitude: airport.lat,
                 longitude: airport.lon,
               }}
-              title={airport.name}
-              description={getAirportTypeLabel(airport.type)}
+              title={airport.name || getAirportTypeLabel(airport.type)}
+              description={
+                airport.name ? getAirportTypeLabel(airport.type) : undefined
+              }
               anchor={{ x: 0.5, y: 0.5 }}
               tracksViewChanges={airportMarkerTracksView}
             >
@@ -244,8 +200,7 @@ function NoFlyZoneMapViewInner({
               longitude: selectedPoint.longitude,
             }}
             pinColor={selectedPoint.color}
-            title="Selected point"
-            description="Tap status point"
+            title={t("map.selectedPoint")}
             tracksViewChanges
             zIndex={1000}
           />

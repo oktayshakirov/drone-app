@@ -1,6 +1,7 @@
 /**
- * Unit conversions for weather display. All pure functions.
+ * Unit conversions for weather display, written the way the app's language writes them.
  */
+import { oneDecimal, t } from "../i18n";
 
 const MPS_TO_MPH = 2.23694;
 const METRES_TO_STATUTE_MILES = 0.000621371;
@@ -35,30 +36,30 @@ export function formatWind(
   switch (unit) {
     case "mph": {
       const mph = mpsToMph(mps);
-      return `${mph.toFixed(1)} mph`;
+      return `${oneDecimal(mph)} mph`;
     }
     case "kmh": {
       const kmh = mpsToKmh(mps);
-      return `${kmh.toFixed(1)} km/h`;
+      return `${oneDecimal(kmh)} ${t("units.kmh")}`;
     }
     case "ms":
-      return `${mps.toFixed(1)} m/s`;
+      return `${oneDecimal(mps)} ${t("units.ms")}`;
     case "knots": {
       const kt = mpsToKnots(mps);
-      return `${kt.toFixed(1)} kt`;
+      return `${oneDecimal(kt)} kt`;
     }
     default:
-      return `${mpsToMph(mps).toFixed(1)} mph`;
+      return `${oneDecimal(mpsToMph(mps))} mph`;
   }
 }
 
 export function formatVisibility(meters: number): string {
   const miles = metresToStatuteMiles(meters);
-  return `${miles.toFixed(1)} mi`;
+  return `${oneDecimal(miles)} mi`;
 }
 
 export function formatVisibilityMeters(meters: number): string {
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${oneDecimal(meters / 1000)} ${t("units.km")}`;
 }
 
 /** Format visibility in mi or km based on units. */
@@ -68,9 +69,9 @@ export function formatVisibilityWithUnits(
 ): string {
   if (useImperial) {
     const miles = metresToStatuteMiles(meters);
-    return `${miles.toFixed(1)} mi`;
+    return `${oneDecimal(miles)} mi`;
   }
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${oneDecimal(meters / 1000)} ${t("units.km")}`;
 }
 
 export function celsiusToFahrenheit(c: number): number {
@@ -89,11 +90,14 @@ export function formatPercent(value: number | null): string {
   return `${Math.round(value)}%`;
 }
 
+/** The 16 compass points, clockwise from north. */
+export function compassPoints(): string[] {
+  return t("units.compass").split(" ");
+}
+
 export function degreesToCardinal(deg: number | null): string {
   if (deg == null) return '—';
-  const cards = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-  const i = Math.round(deg / 22.5) % 16;
-  return cards[i];
+  return compassPoints()[Math.round(deg / 22.5) % 16];
 }
 
 /** Format ISO date-time string as short time for sunrise/sunset. use24h: "18:30" vs "6:30 PM". */

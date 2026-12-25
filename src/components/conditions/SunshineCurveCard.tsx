@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import Svg, { Path, Circle } from "react-native-svg";
 import { LoadingBox } from "./LoadingBox";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const ICON_COLOR = "#94a3b8";
 const SUN_COLOR = "#e8a030";
@@ -60,6 +62,7 @@ export function SunshineCurveCard({
   onPress,
   isLoading = false,
 }: SunshineCurveCardProps) {
+  const t = useT();
   const s = SIZES[size];
   const svgViewWidth = s.arcWidth + 2 * s.paddingX;
   const viewHeight = s.arcHeight + 16;
@@ -93,14 +96,14 @@ export function SunshineCurveCard({
       <View className="flex-1 min-w-0">
         <View className="flex-row items-center gap-1.5">
           <Ionicons name="sunny-outline" size={s.iconSize} color={ICON_COLOR} />
-          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>Sunrise</Text>
+          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>{caps(t("grid.sunrise"))}</Text>
         </View>
         <Text className={size === "large" ? "text-white font-semibold text-lg mt-0.5" : "text-white font-semibold text-base mt-0.5"}>
           {sunriseStr}
         </Text>
         <View className="flex-row items-center gap-1.5 mt-1">
           <Ionicons name="sunny-outline" size={s.iconSize} color={ICON_COLOR} />
-          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>Sunset</Text>
+          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>{caps(t("grid.sunset"))}</Text>
         </View>
         <Text className={size === "large" ? "text-white font-semibold text-lg mt-0.5" : "text-white font-semibold text-base mt-0.5"}>
           {sunsetStr}

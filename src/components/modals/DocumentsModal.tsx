@@ -16,6 +16,8 @@ import * as Brightness from "expo-brightness";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDocuments } from "../../hooks/useDocuments";
 import type { PilotDocument } from "../../types/documents";
+import { documentTitle, storedDocumentTitle } from "../../services/documents";
+import { useT } from "../../i18n/useT";
 
 interface DocumentsModalProps {
   visible: boolean;
@@ -26,6 +28,7 @@ type EditableDocument = Omit<PilotDocument, "createdAt" | "updatedAt">;
 const DOCUMENT_IMAGE_ASPECT_RATIO = 16 / 9;
 
 export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const {
     documents,
@@ -131,7 +134,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
     setEditingDocument({
       id: document.id,
       typeKey: document.typeKey,
-      title: document.title,
+      title: documentTitle(document),
       imageUri: document.imageUri,
       additionalFields: document.additionalFields.map((field) => ({
         ...field,
@@ -169,7 +172,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       if (source === "camera") {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (perm.status !== "granted") {
-          Alert.alert("Camera access needed", "Please allow camera access.");
+          Alert.alert(t("documents.cameraNeeded"), t("documents.cameraNeededBody"));
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -184,8 +187,8 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (perm.status !== "granted") {
           Alert.alert(
-            "Photo access needed",
-            "Please allow photo library access.",
+            t("documents.photosNeeded"),
+            t("documents.photosNeededBody"),
           );
           return;
         }
@@ -199,14 +202,14 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
         }
       }
     } catch {
-      Alert.alert("Image failed", "Could not attach image right now.");
+      Alert.alert(t("documents.imageFailed"), t("documents.imageFailedBody"));
     }
   };
 
   const saveEditingDocument = async () => {
     if (!editingDocument) return;
     if (!editingDocument.title.trim()) {
-      Alert.alert("Title required", "Please provide a document title.");
+      Alert.alert(t("documents.titleNeeded"), t("documents.titleNeededBody"));
       return;
     }
 
@@ -219,7 +222,10 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
 
     await saveDocument({
       ...editingDocument,
-      title: editingDocument.title.trim(),
+      title: storedDocumentTitle(
+        editingDocument.typeKey,
+        editingDocument.title.trim(),
+      ),
       additionalFields: cleanedFields,
     });
     setEditingDocument(null);
@@ -230,14 +236,14 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
     const activeDocument = editingDocument ?? previewDocument;
     if (!activeDocument) return;
     Alert.alert(
-      "Delete document",
+      t("documents.deleteDocument"),
       activeDocument.isDefault
-        ? "This will permanently delete this default document."
-        : "This will permanently delete this document.",
+        ? t("documents.deleteDefaultBody")
+        : t("documents.deleteBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("documents.delete"),
           style: "destructive",
           onPress: async () => {
             await removeDocument(activeDocument.id);
@@ -273,13 +279,13 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       </View>
       <View className="flex-row items-start justify-between gap-2">
         <View className="flex-1 min-w-0">
-          <Text className="text-white text-sm font-medium" numberOfLines={1}>
-            {document.title}
+          <Text className="text-white text-sm font-medium" numberOfLines={2}>
+            {documentTitle(document)}
           </Text>
           <Text className="text-slate-400 text-xs mt-0.5" numberOfLines={1}>
             {document.imageUri || document.additionalFields.length > 0
-              ? "Tap to review details"
-              : "Tap to add details"}
+              ? t("documents.review")
+              : t("documents.addDetails")}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#64748b" />
@@ -300,11 +306,11 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       </View>
       <View className="flex-row items-start justify-between gap-2">
         <View className="flex-1 min-w-0">
-          <Text className="text-white text-sm font-medium" numberOfLines={1}>
-            Add Document
+          <Text className="text-white text-sm font-medium" numberOfLines={2}>
+            {t("documents.add")}
           </Text>
           <Text className="text-slate-400 text-xs mt-0.5" numberOfLines={1}>
-            Create custom document
+            {t("documents.addHint")}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#64748b" />
@@ -337,7 +343,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                 color="#94a3b8"
               />
               <Text className="text-white text-lg font-semibold">
-                Documents
+                {t("documents.title")}
               </Text>
             </View>
             <Pressable
@@ -354,16 +360,16 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
               className="px-4 pb-8"
               showsVerticalScrollIndicator={false}
             >
-              <Text className="text-slate-400 text-xs mb-1">Title</Text>
+              <Text className="text-slate-400 text-xs mb-1">{t("documents.fieldTitle")}</Text>
               <TextInput
                 value={editingDocument.title}
                 onChangeText={(text) => updateField("title", text)}
                 className="mb-3 rounded-lg border border-border bg-[#141414] px-3 py-2.5 text-white"
-                placeholder="Document title"
+                placeholder={t("documents.titlePlaceholder")}
                 placeholderTextColor="#64748b"
               />
 
-              <Text className="text-slate-400 text-xs mb-1">Image</Text>
+              <Text className="text-slate-400 text-xs mb-1">{t("documents.image")}</Text>
               <View className="rounded-lg border border-border bg-[#141414] p-3 mb-3">
                 {editingDocument.imageUri ? (
                   <View
@@ -386,7 +392,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                         setQuickShowUri(editingDocument.imageUri ?? null)
                       }
                       className="absolute right-2 top-2 rounded-full bg-black/60 p-2 active:opacity-80"
-                      accessibilityLabel="Open image full screen"
+                      accessibilityLabel={t("documents.openImage")}
                     >
                       <Ionicons
                         name="expand-outline"
@@ -402,7 +408,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                   >
                     <Ionicons name="image-outline" size={24} color="#64748b" />
                     <Text className="text-slate-400 text-xs mt-1">
-                      No image attached
+                      {t("documents.noImage")}
                     </Text>
                   </View>
                 )}
@@ -411,20 +417,20 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                     onPress={() => pickImage("library")}
                     className="flex-1 rounded-lg border border-border px-3 py-2 items-center active:opacity-80"
                   >
-                    <Text className="text-slate-200 text-sm">Gallery</Text>
+                    <Text className="text-slate-200 text-sm">{t("documents.gallery")}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => pickImage("camera")}
                     className="flex-1 rounded-lg border border-border px-3 py-2 items-center active:opacity-80"
                   >
-                    <Text className="text-slate-200 text-sm">Camera</Text>
+                    <Text className="text-slate-200 text-sm">{t("documents.camera")}</Text>
                   </Pressable>
                 </View>
               </View>
 
               <View className="mb-2 mt-1 flex-row items-center justify-between">
                 <Text className="text-slate-300 text-sm font-medium">
-                  Additional Fields
+                  {t("documents.fields")}
                 </Text>
                 <Pressable
                   onPress={() =>
@@ -435,7 +441,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                   }
                   className="px-2 py-1 rounded-md border border-border active:opacity-80"
                 >
-                  <Text className="text-slate-300 text-xs">Add field</Text>
+                  <Text className="text-slate-300 text-xs">{t("documents.addField")}</Text>
                 </Pressable>
               </View>
 
@@ -452,7 +458,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                       updateField("additionalFields", next);
                     }}
                     className="mb-2 rounded-md border border-border bg-card px-3 py-2 text-white"
-                    placeholder="Field name"
+                    placeholder={t("documents.fieldName")}
                     placeholderTextColor="#64748b"
                   />
                   <TextInput
@@ -463,7 +469,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                       updateField("additionalFields", next);
                     }}
                     className="rounded-md border border-border bg-card px-3 py-2 text-white"
-                    placeholder="Field value"
+                    placeholder={t("documents.fieldValue")}
                     placeholderTextColor="#64748b"
                   />
                   <Pressable
@@ -475,7 +481,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                     }}
                     className="self-end mt-2 px-2 py-1 rounded-md active:opacity-80"
                   >
-                    <Text className="text-rose-300 text-xs">Delete field</Text>
+                    <Text className="text-rose-300 text-xs">{t("documents.deleteField")}</Text>
                   </Pressable>
                 </View>
               ))}
@@ -486,7 +492,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                 className="mt-4 rounded-lg bg-[rgba(255,198,130,0.8)] px-4 py-3 items-center active:opacity-80"
               >
                 <Text className="text-black font-semibold">
-                  {saving ? "Saving..." : "Save"}
+                  {saving ? t("documents.saving") : t("documents.save")}
                 </Text>
               </Pressable>
               <Pressable
@@ -494,7 +500,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                 className="mt-2 rounded-lg border border-rose-300/40 px-4 py-3 items-center active:opacity-80"
               >
                 <Text className="text-rose-300 font-medium">
-                  Delete document
+                  {t("documents.deleteDocument")}
                 </Text>
               </Pressable>
             </ScrollView>
@@ -503,14 +509,14 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
               className="px-4 pb-8"
               showsVerticalScrollIndicator={false}
             >
-              <Text className="text-slate-400 text-xs mb-1">Title</Text>
+              <Text className="text-slate-400 text-xs mb-1">{t("documents.fieldTitle")}</Text>
               <View className="mb-3 rounded-lg border border-border bg-[#141414] px-3 py-2.5">
                 <Text className="text-white">
-                  {previewDocument.title || "Untitled Document"}
+                  {documentTitle(previewDocument) || t("documents.untitled")}
                 </Text>
               </View>
 
-              <Text className="text-slate-400 text-xs mb-1">Image</Text>
+              <Text className="text-slate-400 text-xs mb-1">{t("documents.image")}</Text>
               <View className="rounded-lg border border-border bg-[#141414] p-3 mb-3">
                 {previewDocument.imageUri ? (
                   <View
@@ -533,7 +539,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                         setQuickShowUri(previewDocument.imageUri ?? null)
                       }
                       className="absolute right-2 top-2 rounded-full bg-black/60 p-2 active:opacity-80"
-                      accessibilityLabel="Open image full screen"
+                      accessibilityLabel={t("documents.openImage")}
                     >
                       <Ionicons
                         name="expand-outline"
@@ -549,7 +555,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                   >
                     <Ionicons name="image-outline" size={24} color="#64748b" />
                     <Text className="text-slate-400 text-xs mt-1">
-                      No image attached
+                      {t("documents.noImage")}
                     </Text>
                   </View>
                 )}
@@ -557,7 +563,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
 
               <View className="mb-2 mt-1">
                 <Text className="text-slate-300 text-sm font-medium">
-                  Additional Fields
+                  {t("documents.fields")}
                 </Text>
               </View>
               {previewDocument.additionalFields.length ? (
@@ -567,7 +573,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                     className="mb-2 rounded-lg border border-border bg-[#141414] p-2"
                   >
                     <Text className="text-slate-400 text-xs mb-1">
-                      {field.name || "Field"}
+                      {field.name || t("documents.field")}
                     </Text>
                     <Text className="text-white">{field.value || "-"}</Text>
                   </View>
@@ -575,7 +581,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
               ) : (
                 <View className="mb-2 rounded-lg border border-border bg-[#141414] p-3">
                   <Text className="text-slate-400 text-sm">
-                    No additional fields
+                    {t("documents.noFields")}
                   </Text>
                 </View>
               )}
@@ -584,14 +590,14 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                 onPress={() => startEditing(previewDocument)}
                 className="mt-4 rounded-lg bg-[rgba(255,198,130,0.8)] px-4 py-3 items-center active:opacity-80"
               >
-                <Text className="text-black font-semibold">Edit</Text>
+                <Text className="text-black font-semibold">{t("documents.edit")}</Text>
               </Pressable>
               <Pressable
                 onPress={requestDelete}
                 className="mt-2 rounded-lg border border-rose-300/40 px-4 py-3 items-center active:opacity-80"
               >
                 <Text className="text-rose-300 font-medium">
-                  Delete document
+                  {t("documents.deleteDocument")}
                 </Text>
               </Pressable>
             </ScrollView>
@@ -601,11 +607,11 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
               showsVerticalScrollIndicator={false}
             >
               <Text className="text-slate-400 text-xs mb-2">
-                Keep important documents ready for flights and inspections.
+                {t("documents.intro")}
               </Text>
               {loading ? (
                 <Text className="text-slate-400 text-sm py-4">
-                  Loading documents...
+                  {t("documents.loading")}
                 </Text>
               ) : (
                 <View className="flex-row flex-wrap justify-between">

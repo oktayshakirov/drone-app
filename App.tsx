@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import Constants from "expo-constants";
 import { useNetInfo } from "@react-native-community/netinfo";
 import {
+  toStatusIndicator,
   ConditionsGrid,
   type GridItem,
   ConditionBox,
@@ -41,16 +42,15 @@ import {
 } from "./src/contexts/OnboardingContext";
 import { OnboardingScreen } from "./src/components/onboarding";
 import { evaluateSafety, getConditionBreakdown } from "./src/utils/goNoGo";
-import {
-  getThresholdsForWeightClass,
-  WEIGHT_CLASS_OPTIONS,
-} from "./src/constants/droneThresholds";
+import { getThresholdsForWeightClass } from "./src/constants/droneThresholds";
+import { weightClassOptions } from "./src/constants/settingOptions";
 import { useLocation } from "./src/hooks/useLocation";
 import { useWeather } from "./src/hooks/useWeather";
 import { useGoNotification } from "./src/hooks/useGoNotification";
 import { useRevenueCat } from "./src/hooks/useRevenueCat";
-import { getWeatherKitEnv } from "./src/utils/env";
+import { getWeatherEnv } from "./src/utils/env";
 import type { CameraTutorial } from "./src/constants/cameraTutorials";
+import type { SafetyStatus } from "./src/types/weather";
 import {
   formatWind,
   formatVisibility,
@@ -60,7 +60,10 @@ import {
   formatSunTime,
   degreesToCardinal,
 } from "./src/utils/conversions";
+import { t, type TextKey } from "./src/i18n";
+import { useT } from "./src/i18n/useT";
 import { updateGoNoGoWidget } from "./modules/gonogo-widget";
+
 export default function App() {
   return (
     <SettingsProvider>
@@ -102,15 +105,22 @@ function formatRelativeAge(timestamp: number | null): string {
   if (timestamp == null) return "";
   const diffMs = Date.now() - timestamp;
   const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("age.justNow");
+  if (minutes < 60) return t("age.minutes", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("age.hours", { n: hours });
   const days = Math.floor(hours / 24);
-  return `${days} d ago`;
+  return days === 1 ? t("age.day") : t("age.days", { n: days });
 }
 
+const STATUS_LABELS: Record<SafetyStatus, TextKey> = {
+  green: "status.go",
+  yellow: "status.caution",
+  red: "status.noGo",
+};
+
 function AppContent() {
+  const t = useT();
   const [infoMetric, setInfoMetric] = useState<string | null>(null);
   const [locationPickerVisible, setLocationPickerVisible] = useState(false);
   const [mapModalVisible, setMapModalVisible] = useState(false);
@@ -133,6 +143,7 @@ function AppContent() {
     setTimeFormat,
     setCompassEnabled,
     setDroneWeightClass,
+    setLanguage,
   } = useSettings();
   const {
     coords,
@@ -143,7 +154,7 @@ function AppContent() {
     setPickedLocation,
     clearPickedLocation,
   } = useLocation();
-  const env = useMemo(() => getWeatherKitEnv(), []);
+  const env = useMemo(() => getWeatherEnv(), []);
   const netInfo = useNetInfo();
   const isOffline =
     netInfo.isConnected === false || netInfo.isInternetReachable === false;
@@ -283,9 +294,8 @@ function AppContent() {
   // The widget is Pro-only; free users see an "Upgrade to Pro" placeholder.
   useEffect(() => {
     if (!weather) return;
-    const labels = { green: "Go", yellow: "Caution", red: "No Go" } as const;
-    updateGoNoGoWidget(safetyStatus, labels[safetyStatus], isPro);
-  }, [weather, safetyStatus, isPro]);
+    updateGoNoGoWidget(safetyStatus, t(STATUS_LABELS[safetyStatus]), isPro);
+  }, [weather, safetyStatus, isPro, t]);
 
   const { notifyArmed, toggleGoNotification } = useGoNotification({
     weather: weather ?? null,
@@ -301,7 +311,7 @@ function AppContent() {
       useImperial: settings.units === "imperial",
       windUnit: settings.windUnit,
     });
-  }, [weather, settings.droneWeightClass, settings.units, settings.windUnit]);
+  }, [weather, settings.droneWeightClass, settings.units, settings.windUnit, t]);
 
   const conditionStatus = useMemo(() => {
     if (!conditionBreakdown?.length) return null;
@@ -318,6 +328,7 @@ function AppContent() {
           ? "yellow"
           : "green";
     return {
+      weather: byId.weather,
       visibility: byId.visibility,
       wind: worst(byId.windSpeed ?? "green", byId.windGust ?? "green"),
       precipitation: byId.precipitation,
@@ -330,7 +341,7 @@ function AppContent() {
     if (!weather) return null;
     const useImperial = settings.units === "imperial";
     return {
-      title: "Weather",
+      title: t("grid.weather"),
       value: conditionCodeToLabel(weather.current.conditionCode),
       iconName: conditionCodeToIcon(
         weather.current.conditionCode,
@@ -339,14 +350,14 @@ function AppContent() {
       minTemp: formatTemp(heroMinMax.minCelsius, useImperial),
       maxTemp: formatTemp(heroMinMax.maxCelsius, useImperial),
     };
-  }, [weather, settings.units, heroMinMax.minCelsius, heroMinMax.maxCelsius]);
+  }, [weather, settings.units, heroMinMax.minCelsius, heroMinMax.maxCelsius, t]);
 
   const conditionsGridItems = useMemo((): GridItem[] => {
     const c = weather?.current;
     const useImperial = settings.units === "imperial";
     return [
       {
-        title: "Visibility",
+        title: t("grid.visibility"),
         value:
           c?.visibilityMeters != null
             ? useImperial
@@ -357,7 +368,7 @@ function AppContent() {
         shape: "cube",
       },
       {
-        title: "Wind",
+        title: t("grid.wind"),
         value: c ? formatWind(c.wind.speedMps, settings.windUnit) : "",
         metricKey: "wind",
         shape: "wide",
@@ -375,7 +386,7 @@ function AppContent() {
         directionDegrees: c?.wind.directionDegrees ?? undefined,
       },
       {
-        title: "Sunshine time",
+        title: t("grid.sunshine"),
         value:
           c?.sunrise && c?.sunset
             ? `${formatSunTime(c.sunrise, settings.timeFormat === "24h")} / ${formatSunTime(c.sunset, settings.timeFormat === "24h")}`
@@ -386,46 +397,46 @@ function AppContent() {
         sunset: c?.sunset ?? undefined,
       },
       {
-        title: "Cloud cover",
+        title: t("grid.cloudCover"),
         value: c ? formatPercent(c.cloudCoverPercent) : "",
         metricKey: "cloudCover",
         shape: "cube",
       },
       {
-        title: "Precipitation",
+        title: t("grid.precipitation"),
         value: c ? formatPercent(c.precipitationChancePercent) : "",
         metricKey: "precipitation",
         shape: "cube",
       },
       {
-        title: "Kp index",
+        title: t("grid.kpIndex"),
         value: c?.kpIndex != null ? String(c.kpIndex) : "",
         metricKey: "kpIndex",
         shape: "cube",
       },
       {
-        title: "UV index",
+        title: t("grid.uvIndex"),
         value: c?.uvIndex != null ? String(c.uvIndex) : "",
         metricKey: "uvIndex",
         shape: "cube",
       },
       {
-        title: "Humidity",
+        title: t("grid.humidity"),
         value: c ? formatPercent(c.humidityPercent) : "",
         metricKey: "humidity",
         shape: "cube",
       },
       {
-        title: "Map",
-        value: "View map",
+        title: t("grid.map"),
+        value: t("grid.viewMap"),
         metricKey: "map",
         shape: "wide",
         latitude: coords?.latitude,
         longitude: coords?.longitude,
       },
       {
-        title: "Camera tutorials",
-        value: "Start learning",
+        title: t("grid.cameraTutorials"),
+        value: t("grid.startLearning"),
         metricKey: "cameraTutorials",
         shape: "wide",
       },
@@ -437,6 +448,7 @@ function AppContent() {
     settings.timeFormat,
     coords?.latitude,
     coords?.longitude,
+    t,
   ]);
 
   const loading = locationLoading || weatherLoading;
@@ -476,8 +488,7 @@ function AppContent() {
                 <View className="mb-3 p-3 rounded-lg bg-slate-700/40 border border-slate-600/60 flex-row items-center gap-2">
                   <Ionicons name="cloud-offline-outline" size={16} color="#cbd5e1" />
                   <Text className="text-slate-200 text-xs flex-1">
-                    You're offline — showing conditions saved{" "}
-                    {cachedAgeLabel}.
+                    {t("home.offlineSaved", { age: cachedAgeLabel })}
                   </Text>
                 </View>
               )}
@@ -485,7 +496,7 @@ function AppContent() {
                 <View className="mb-3 p-3 rounded-lg bg-slate-700/40 border border-slate-600/60 flex-row items-center gap-2">
                   <Ionicons name="cloud-offline-outline" size={16} color="#cbd5e1" />
                   <Text className="text-slate-200 text-xs flex-1">
-                    You're offline. Connect to the internet to load conditions.
+                    {t("home.offlineEmpty")}
                   </Text>
                 </View>
               )}
@@ -493,8 +504,7 @@ function AppContent() {
                 <View className="mb-3 p-3 rounded-lg bg-slate-700/40 border border-slate-600/60 flex-row items-center gap-2">
                   <Ionicons name="time-outline" size={16} color="#cbd5e1" />
                   <Text className="text-slate-200 text-xs flex-1">
-                    Showing saved conditions from {cachedAgeLabel}. Pull down to
-                    refresh.
+                    {t("home.stale", { age: cachedAgeLabel })}
                   </Text>
                 </View>
               )}
@@ -516,7 +526,7 @@ function AppContent() {
                       className="text-slate-400 text-sm flex-1"
                       numberOfLines={1}
                     >
-                      {coords ? (placeName ?? `Finding your area...`) : ""}
+                      {coords ? (placeName ?? t("home.findingArea")) : ""}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -583,7 +593,7 @@ function AppContent() {
                     style={{ flexGrow: WIDE_FLEX, flexShrink: 1, flexBasis: 0 }}
                   >
                     <ConditionBox
-                      title="Weather"
+                      title={t("grid.weather")}
                       value={
                         weather
                           ? conditionCodeToLabel(weather.current.conditionCode)
@@ -631,6 +641,7 @@ function AppContent() {
                           : ""
                       }
                       hideInfoIcon
+                      statusIndicator={toStatusIndicator(conditionStatus?.weather)}
                       isLoading={isInitialLoading}
                     />
                   </View>
@@ -661,7 +672,7 @@ function AppContent() {
                     conditionStatus={isInitialLoading ? null : conditionStatus}
                     isLoading={isInitialLoading}
                     droneWeightClassLabel={
-                      WEIGHT_CLASS_OPTIONS.find(
+                      weightClassOptions(t).find(
                         (o) => o.id === settings.droneWeightClass,
                       )?.label ?? null
                     }
@@ -670,11 +681,12 @@ function AppContent() {
               )}
               <View className="mt-8 pt-4 border-t border-border flex-row items-center justify-center gap-1.5">
                 <Text className="text-slate-500 text-xs font-bold">
-                  Powered by
+                  {t("home.poweredBy")}
                 </Text>
                 <View className="px-2">
                   <Ionicons name="logo-apple" size={14} color="#94a3b8" />
                 </View>
+                {/* Apple's trademark: shown next to its logo and never translated. */}
                 <Text className="text-slate-500 text-xs font-bold">
                   Weather
                 </Text>
@@ -757,6 +769,7 @@ function AppContent() {
             setTimeFormat={setTimeFormat}
             setCompassEnabled={setCompassEnabled}
             setDroneWeightClass={setDroneWeightClass}
+            setLanguage={setLanguage}
             showDevProToggle={isDevelopment}
             devProEnabled={devForcePro}
             setDevProEnabled={setDevForceProEnabled}

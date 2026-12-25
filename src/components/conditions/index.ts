@@ -1,6 +1,6 @@
 export { ConditionBox } from "./ConditionBox";
 export type { ConditionBoxProps } from "./ConditionBox";
-export { ConditionsGrid } from "./ConditionsGrid";
+export { ConditionsGrid, toStatusIndicator } from "./ConditionsGrid";
 export type { ConditionsGridProps } from "./ConditionsGrid";
 export { SunshineCurveCard } from "./SunshineCurveCard";
 export type { SunshineCurveCardProps } from "./SunshineCurveCard";

@@ -1,4 +1,5 @@
 import type { WeightClassId } from "../constants/droneThresholds";
+import type { LanguageSetting } from "../i18n";
 
 export type Units = "imperial" | "metric";
 export type WindUnit = "mph" | "kmh" | "ms" | "knots";
@@ -13,6 +14,8 @@ export interface Settings {
   mapType: MapType;
   /** Drone weight class for Go/No-Go thresholds. */
   droneWeightClass: WeightClassId;
+  /** App language; "auto" follows the phone. */
+  language: LanguageSetting;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,4 +25,5 @@ export const DEFAULT_SETTINGS: Settings = {
   compassEnabled: true,
   mapType: "standard",
   droneWeightClass: "sub250",
+  language: "auto",
 };

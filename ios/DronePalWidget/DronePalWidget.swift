@@ -29,7 +29,7 @@ private func readStoredEntry() -> GoNoGoEntry {
 
 struct GoNoGoProvider: TimelineProvider {
   func placeholder(in context: Context) -> GoNoGoEntry {
-    GoNoGoEntry(date: Date(), status: "green", label: "Go", isPro: true)
+    GoNoGoEntry(date: Date(), status: "green", label: NSLocalizedString("Go", comment: "Status"), isPro: true)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (GoNoGoEntry) -> Void) {
@@ -76,10 +76,10 @@ struct GoNoGoWidgetView: View {
   private var label: String {
     if let label = entry.label, !label.isEmpty { return label }
     switch entry.status {
-    case "green": return "Go"
-    case "yellow": return "Caution"
-    case "red": return "No Go"
-    default: return "Open app"
+    case "green": return NSLocalizedString("Go", comment: "Status")
+    case "yellow": return NSLocalizedString("Caution", comment: "Status")
+    case "red": return NSLocalizedString("No Go", comment: "Status")
+    default: return NSLocalizedString("Open app", comment: "Before the first status")
     }
   }
 

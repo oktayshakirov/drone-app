@@ -12,6 +12,8 @@ import { StatusIndicatorDot } from "./StatusIndicatorDot";
 import { LoadingBox } from "./LoadingBox";
 import type { ConditionBoxShape } from "./types";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const ICON_COLOR = "#94a3b8";
 const SIZES = {
@@ -73,6 +75,7 @@ export function ConditionBox({
   size = "default",
   isLoading = false,
 }: ConditionBoxProps) {
+  const t = useT();
   const isCube = shape === "cube";
   const iconName = (iconNameProp ??
     getConditionIcon(metricKey)) as React.ComponentProps<
@@ -110,7 +113,7 @@ export function ConditionBox({
               isLarge ? "section-label text-sm" : "section-label text-xs"
             }
           >
-            {title}
+            {caps(title)}
           </Text>
           <Text
             className={
@@ -141,11 +144,11 @@ export function ConditionBox({
             </View>
             <View className="flex-1 min-w-0">
               <Text className="text-slate-400 text-xs uppercase tracking-wider font-medium">
-                {title}
+                {caps(title)}
               </Text>
               <Text
-                className="text-white font-medium mt-0.5 text-base"
-                numberOfLines={1}
+                className="text-white font-medium mt-0.5 text-base leading-5"
+                numberOfLines={2}
               >
                 {value}
               </Text>
@@ -156,8 +159,8 @@ export function ConditionBox({
               {currentTemp}
             </Text>
             <View className="mt-1.5 gap-0.5 items-end">
-              <Text className="text-slate-400 text-xs">Min {minTemp}</Text>
-              <Text className="text-slate-400 text-xs">Max {maxTemp}</Text>
+              <Text className="text-slate-400 text-xs">{t("home.min", { temp: minTemp })}</Text>
+              <Text className="text-slate-400 text-xs">{t("home.max", { temp: maxTemp })}</Text>
             </View>
           </View>
         </View>
@@ -184,7 +187,7 @@ export function ConditionBox({
                   isLarge ? "section-label text-base" : "section-label text-xs"
                 }
               >
-                {title}
+                {caps(title)}
               </Text>
               <Text
                 className={

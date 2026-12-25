@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PilotDocument } from "../types/documents";
+import { t } from "../i18n";
 import {
   createEmptyCustomDocument,
   deleteDocument,
@@ -18,8 +19,8 @@ export function useDocuments() {
       setError(null);
       const all = await getAllDocuments();
       setDocuments(all);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load documents.");
+    } catch {
+      setError(t("documents.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -36,8 +37,8 @@ export function useDocuments() {
         const updated = await upsertDocument(document);
         setDocuments(updated);
         setError(null);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save document.");
+      } catch {
+        setError(t("documents.saveFailed"));
       } finally {
         setSaving(false);
       }
@@ -51,8 +52,8 @@ export function useDocuments() {
       const updated = await deleteDocument(id);
       setDocuments(updated);
       setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to delete document.");
+    } catch {
+      setError(t("documents.deleteFailed"));
     } finally {
       setSaving(false);
     }

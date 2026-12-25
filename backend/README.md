@@ -7,7 +7,7 @@ This backend proxies Apple WeatherKit requests, adds cache/stale fallback, and p
 - `GET /health` -> liveness check
 - `GET /weather?lat=..&lon=..&datasets=currentWeather,forecastHourly,forecastDaily`
 
-`/weather` returns the app-ready weather shape used by `src/api/weatherKit.ts`.
+`/weather` returns the app-ready weather shape used by `src/api/weather.ts`.
 
 ## Local development
 
@@ -45,7 +45,6 @@ This backend proxies Apple WeatherKit requests, adds cache/stale fallback, and p
 Set app env values:
 
 - `WEATHER_PROXY_BASE_URL=https://<your-worker>.workers.dev/weather`
-- `WEATHER_DIRECT_ENABLED=false`
 - `WEATHER_DISABLED=false`
 - `WEATHER_RETRY_MAX=3`
 - `WEATHER_REQUEST_TIMEOUT_MS=15000`

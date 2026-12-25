@@ -8,12 +8,14 @@ import { WindCard } from "./WindCard";
 import type { GridItem } from "./types";
 import { CUBE_FLEX, WIDE_FLEX, TABLET_BREAKPOINT_WIDTH } from "./types";
 import type { SafetyStatus } from "../../types/weather";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 export type { GridItem } from "./types";
 
 const CUBES_PER_ROW = 3;
 
-function toStatusIndicator(status: SafetyStatus | undefined): "yellow" | "red" | undefined {
+export function toStatusIndicator(status: SafetyStatus | undefined): "yellow" | "red" | undefined {
   return status === "yellow" ? "yellow" : status === "red" ? "red" : undefined;
 }
 
@@ -85,6 +87,7 @@ export function ConditionsGrid({
   droneWeightClassLabel,
   isLoading = false,
 }: ConditionsGridProps) {
+  const t = useT();
   const { width } = useWindowDimensions();
   const boxSize = width >= TABLET_BREAKPOINT_WIDTH ? "large" : "default";
   const rows = React.useMemo(() => buildRows(items), [items]);
@@ -148,7 +151,7 @@ export function ConditionsGrid({
   return (
     <View className={gapClass} style={{ width: "100%" }}>
       <View className="flex-row items-center justify-between mb-0.5">
-        <Text className="section-label">Conditions</Text>
+        <Text className="section-label">{caps(t("home.conditions"))}</Text>
         {droneWeightClassLabel ? (
           <View className="flex-row items-center gap-1.5">
             <Ionicons name="airplane-outline" size={12} color="#64748b" />

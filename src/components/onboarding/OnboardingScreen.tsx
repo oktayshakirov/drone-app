@@ -13,32 +13,19 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { useOnboarding } from "../../contexts/OnboardingContext";
 import { useSettings } from "../../contexts/SettingsContext";
-import { WEIGHT_CLASS_OPTIONS } from "../../constants/droneThresholds";
-import type { Units, WindUnit, TimeFormat } from "../../types/settings";
-import type { WeightClassId } from "../../constants/droneThresholds";
+import {
+  timeOptions,
+  unitOptions,
+  weightClassOptions,
+  windOptions,
+} from "../../constants/settingOptions";
+import { useT } from "../../i18n/useT";
 import { OptionList } from "../ui/OptionList";
 
 const ACCENT = "#FFC682";
 const STATUS_GREEN_COLOR = "#22c55e";
 const STATUS_YELLOW_COLOR = "#eab308";
 const STATUS_RED_COLOR = "#ef4444";
-
-const UNITS_OPTIONS: { id: Units; label: string }[] = [
-  { id: "imperial", label: "Imperial (°F, mi)" },
-  { id: "metric", label: "Metric (°C, km)" },
-];
-
-const WIND_OPTIONS: { id: WindUnit; label: string }[] = [
-  { id: "mph", label: "mph" },
-  { id: "kmh", label: "km/h" },
-  { id: "ms", label: "m/s" },
-  { id: "knots", label: "knots" },
-];
-
-const TIME_OPTIONS: { id: TimeFormat; label: string }[] = [
-  { id: "12h", label: "12h" },
-  { id: "24h", label: "24h" },
-];
 
 function getStepIcon(stepId: string): keyof typeof Ionicons.glyphMap {
   switch (stepId) {
@@ -58,6 +45,7 @@ function getStepIcon(stepId: string): keyof typeof Ionicons.glyphMap {
 }
 
 export function OnboardingScreen() {
+  const t = useT();
   const {
     isOnboardingActive,
     currentStep,
@@ -100,7 +88,7 @@ export function OnboardingScreen() {
             style={styles.skipButton}
             hitSlop={12}
           >
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={styles.skipText}>{t("onboarding.skip")}</Text>
           </Pressable>
         </View>
 
@@ -131,9 +119,9 @@ export function OnboardingScreen() {
             </View>
           )}
 
-          <Text style={styles.title}>{stepData.title}</Text>
+          <Text style={styles.title}>{t(stepData.title)}</Text>
           {stepData.description ? (
-            <Text style={styles.description}>{stepData.description}</Text>
+            <Text style={styles.description}>{t(stepData.description)}</Text>
           ) : null}
 
           {stepData.id === "go-n-go" && (
@@ -145,8 +133,8 @@ export function OnboardingScreen() {
                     { backgroundColor: STATUS_GREEN_COLOR },
                   ]}
                 />
-                <Text style={styles.statusLabel}>Go</Text>
-                <Text style={styles.statusSublabel}>Safe to fly</Text>
+                <Text style={styles.statusLabel}>{t("status.go")}</Text>
+                <Text style={styles.statusSublabel}>{t("onboarding.safeToFly")}</Text>
               </View>
               <View style={styles.statusIndicatorItem}>
                 <View
@@ -155,8 +143,8 @@ export function OnboardingScreen() {
                     { backgroundColor: STATUS_YELLOW_COLOR },
                   ]}
                 />
-                <Text style={styles.statusLabel}>Caution</Text>
-                <Text style={styles.statusSublabel}>Check first</Text>
+                <Text style={styles.statusLabel}>{t("status.caution")}</Text>
+                <Text style={styles.statusSublabel}>{t("onboarding.checkFirst")}</Text>
               </View>
               <View style={styles.statusIndicatorItem}>
                 <View
@@ -165,8 +153,8 @@ export function OnboardingScreen() {
                     { backgroundColor: STATUS_RED_COLOR },
                   ]}
                 />
-                <Text style={styles.statusLabel}>No go</Text>
-                <Text style={styles.statusSublabel}>Do not fly</Text>
+                <Text style={styles.statusLabel}>{t("status.noGo")}</Text>
+                <Text style={styles.statusSublabel}>{t("onboarding.doNotFly")}</Text>
               </View>
             </View>
           )}
@@ -182,8 +170,8 @@ export function OnboardingScreen() {
                 >
                   <Text style={styles.noFlyEmoji}>✈️</Text>
                 </View>
-                <Text style={styles.noFlyZoneLabel}>Airports</Text>
-                <Text style={styles.noFlyZoneSublabel}>Restricted</Text>
+                <Text style={styles.noFlyZoneLabel}>{t("onboarding.airports")}</Text>
+                <Text style={styles.noFlyZoneSublabel}>{t("onboarding.restricted")}</Text>
               </View>
               <View style={styles.noFlyZoneItem}>
                 <View
@@ -194,8 +182,8 @@ export function OnboardingScreen() {
                 >
                   <Text style={styles.noFlyEmoji}>🚁</Text>
                 </View>
-                <Text style={styles.noFlyZoneLabel}>Heliports</Text>
-                <Text style={styles.noFlyZoneSublabel}>Restricted</Text>
+                <Text style={styles.noFlyZoneLabel}>{t("onboarding.heliports")}</Text>
+                <Text style={styles.noFlyZoneSublabel}>{t("onboarding.restricted")}</Text>
               </View>
               <View style={styles.noFlyZoneItem}>
                 <View
@@ -206,8 +194,8 @@ export function OnboardingScreen() {
                 >
                   <Text style={styles.noFlyEmoji}>⚠️</Text>
                 </View>
-                <Text style={styles.noFlyZoneLabel}>Caution</Text>
-                <Text style={styles.noFlyZoneSublabel}>Check rules</Text>
+                <Text style={styles.noFlyZoneLabel}>{t("status.caution")}</Text>
+                <Text style={styles.noFlyZoneSublabel}>{t("onboarding.checkRules")}</Text>
               </View>
             </View>
           )}
@@ -215,9 +203,9 @@ export function OnboardingScreen() {
           {stepData.type === "weightClass" && (
             <View style={styles.pickerBlock}>
               <OptionList
-                options={WEIGHT_CLASS_OPTIONS}
+                options={weightClassOptions(t)}
                 value={settings.droneWeightClass}
-                onSelect={(id) => setDroneWeightClass(id as WeightClassId)}
+                onSelect={setDroneWeightClass}
                 getKey={(id) => id}
               />
             </View>
@@ -225,23 +213,23 @@ export function OnboardingScreen() {
 
           {stepData.type === "preferences" && (
             <View style={styles.preferencesBlock}>
-              <Text style={styles.preferencesLabel}>Units</Text>
+              <Text style={styles.preferencesLabel}>{t("settings.units")}</Text>
               <OptionList
-                options={UNITS_OPTIONS}
+                options={unitOptions(t)}
                 value={settings.units}
                 onSelect={setUnits}
                 getKey={(id) => id}
               />
-              <Text style={styles.preferencesLabel}>Wind speed</Text>
+              <Text style={styles.preferencesLabel}>{t("breakdown.windSpeed")}</Text>
               <OptionList
-                options={WIND_OPTIONS}
+                options={windOptions(t)}
                 value={settings.windUnit}
                 onSelect={setWindUnit}
                 getKey={(id) => id}
               />
-              <Text style={styles.preferencesLabel}>Time format</Text>
+              <Text style={styles.preferencesLabel}>{t("settings.timeFormat")}</Text>
               <OptionList
-                options={TIME_OPTIONS}
+                options={timeOptions(t)}
                 value={settings.timeFormat}
                 onSelect={setTimeFormat}
                 getKey={(id) => id}
@@ -267,7 +255,7 @@ export function OnboardingScreen() {
               activeOpacity={0.8}
             >
               <Ionicons name="chevron-back" size={24} color="#94a3b8" />
-              <Text style={styles.backText}>Back</Text>
+              <Text style={styles.backText}>{t("onboarding.back")}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity
@@ -279,7 +267,7 @@ export function OnboardingScreen() {
             activeOpacity={0.8}
           >
             <Text style={styles.primaryButtonText}>
-              {isLastStep ? "Get Started" : "Next"}
+              {isLastStep ? t("onboarding.getStarted") : t("onboarding.next")}
             </Text>
             {!isLastStep && (
               <Ionicons name="chevron-forward" size={20} color="#000" />
@@ -288,7 +276,7 @@ export function OnboardingScreen() {
         </View>
 
         <Text style={styles.stepCounter}>
-          {currentStep + 1} of {totalSteps}
+          {t("onboarding.step", { n: currentStep + 1, total: totalSteps })}
         </Text>
       </SafeAreaView>
     </View>

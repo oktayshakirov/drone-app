@@ -30,8 +30,6 @@ type AirportsCachePayload = {
   airports: Airport[];
 };
 
-const weatherInFlight = new Map<string, Promise<Response>>();
-const airportsInFlight = new Map<string, Promise<Response>>();
 const KMH_TO_MPS = 1 / 3.6;
 const DEFAULT_AIRPORTS_RADIUS_KM = 50;
 const OVERPASS_URLS = [
@@ -65,6 +63,7 @@ type CurrentWeatherSummary = {
 
 type HourlyForecastItem = {
   date: string;
+  conditionCode: string | null;
   windSpeedMps: number;
   windGustMps: number | null;
   windDirectionDegrees: number | null;
@@ -123,6 +122,7 @@ type RawCurrentWeather = {
 
 type RawHourly = {
   forecastStart?: string;
+  conditionCode?: string;
   windSpeed?: number;
   windGust?: number;
   windDirection?: number;
@@ -195,6 +195,23 @@ function parseNumber(value: string | null): number | null {
   if (value == null) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Only real coordinates and the datasets the app uses reach the paid upstream. */
+function parsePosition(params: URLSearchParams): { lat: number; lon: number } | null {
+  const lat = parseNumber(params.get("lat"));
+  const lon = parseNumber(params.get("lon"));
+  if (lat == null || lon == null) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { lat, lon };
+}
+
+function parseDatasets(value: string | null): string | null {
+  const allowed = DEFAULT_DATASETS.split(",");
+  const asked = (value ?? DEFAULT_DATASETS).split(",").map((d) => d.trim());
+  if (!asked.every((d) => allowed.includes(d))) return null;
+  // Fixed order, so the same request always hits the same cache entry.
+  return allowed.filter((d) => asked.includes(d)).join(",");
 }
 
 function roundCoord(value: number): number {
@@ -388,6 +405,7 @@ function mapWeather(json: any): WeatherData {
 
   const hourly = hourlyRaw.map((h) => ({
     date: h.forecastStart ?? "",
+    conditionCode: h.conditionCode ?? null,
     windSpeedMps: (h.windSpeed ?? 0) * KMH_TO_MPS,
     windGustMps: h.windGust != null ? h.windGust * KMH_TO_MPS : null,
     windDirectionDegrees: h.windDirection ?? null,
@@ -461,107 +479,57 @@ export default {
         return withCors(json({ error: "Method not allowed" }, 405));
       }
 
+      const position = parsePosition(url.searchParams);
+      if (!position) return withCors(json({ error: "Invalid lat/lon" }, 400));
+      const { lat, lon } = position;
+      const place = `${roundCoord(lat)}:${roundCoord(lon)}`;
+      const now = Date.now();
+      const { fresh, stale } = getTtls(env);
+
+      // Every request builds its own Response: a body can be read only once, so
+      // one shared between two simultaneous requests would fail for the second.
       if (url.pathname === "/airports") {
-        const lat = parseNumber(url.searchParams.get("lat"));
-        const lon = parseNumber(url.searchParams.get("lon"));
+        // Only app versions before 1.7.0 ask for airports; newer ones have them built in.
         const radiusKm =
           parseNumber(url.searchParams.get("radiusKm")) ??
           DEFAULT_AIRPORTS_RADIUS_KM;
-        if (lat == null || lon == null) {
-          return withCors(json({ error: "Invalid lat/lon" }, 400));
-        }
-        const roundedLat = roundCoord(lat);
-        const roundedLon = roundCoord(lon);
         const roundedRadius = Math.max(5, Math.min(200, Math.round(radiusKm)));
-        const cacheKey = `ap:v1:${roundedLat}:${roundedLon}:${roundedRadius}`;
-        const inflightKey = `${roundedLat},${roundedLon}:${roundedRadius}`;
-        const now = Date.now();
-        const { fresh, stale } = getTtls(env);
-        const cached = await readAirportsCache(
-          env,
-          cacheKey,
-          now,
-          fresh,
-          stale,
-        );
-        if (cached.fresh) {
-          return withCors(json(cached.fresh.airports));
-        }
-        const existing = airportsInFlight.get(inflightKey);
-        if (existing) return await existing;
-
-        const task = (async () => {
-          try {
-            const airports = await fetchAirportsFromOverpass(
-              lat,
-              lon,
-              roundedRadius,
-            );
-            const payload: AirportsCachePayload = {
-              fetchedAt: Date.now(),
-              airports,
-            };
-            await env.WEATHER_CACHE.put(cacheKey, JSON.stringify(payload), {
-              expirationTtl: stale,
-            });
-            return withCors(json(airports));
-          } catch (error) {
-            if (cached.stale) return withCors(json(cached.stale.airports));
-            const message =
-              error instanceof Error ? error.message : "Airports proxy failed";
-            return withCors(json({ error: message }, 502));
-          } finally {
-            airportsInFlight.delete(inflightKey);
-          }
-        })();
-
-        airportsInFlight.set(inflightKey, task);
-        return await task;
-      }
-
-      const lat = parseNumber(url.searchParams.get("lat"));
-      const lon = parseNumber(url.searchParams.get("lon"));
-      const datasets = (url.searchParams.get("datasets") ?? DEFAULT_DATASETS).trim();
-      if (lat == null || lon == null) {
-        return withCors(json({ error: "Invalid lat/lon" }, 400));
-      }
-
-      const roundedLat = roundCoord(lat);
-      const roundedLon = roundCoord(lon);
-      const key = `wx:v2:${roundedLat}:${roundedLon}:${datasets}`;
-      const coalesceKey = `${roundedLat},${roundedLon}:${datasets}`;
-      const now = Date.now();
-      const { fresh, stale } = getTtls(env);
-      const cached = await readCache(env, key, now, fresh, stale);
-      if (cached.fresh) {
-        return withCors(json(cached.fresh.weather));
-      }
-
-      const existing = weatherInFlight.get(coalesceKey);
-      if (existing) return await existing;
-
-      const task = (async () => {
+        const key = `ap:v1:${place}:${roundedRadius}`;
+        const cached = await readAirportsCache(env, key, now, fresh, stale);
+        if (cached.fresh) return withCors(json(cached.fresh.airports));
         try {
-          const weather = await fetchFromApple(env, lat, lon, datasets);
-          const payload: WeatherCachePayload = { fetchedAt: Date.now(), weather };
+          const airports = await fetchAirportsFromOverpass(lat, lon, roundedRadius);
+          const payload: AirportsCachePayload = { fetchedAt: Date.now(), airports };
           await env.WEATHER_CACHE.put(key, JSON.stringify(payload), {
             expirationTtl: stale,
           });
-          return withCors(json(weather));
+          return withCors(json(airports));
         } catch (error) {
-          if (cached.stale) {
-            return withCors(json(cached.stale.weather));
-          }
+          if (cached.stale) return withCors(json(cached.stale.airports));
           const message =
-            error instanceof Error ? error.message : "Weather proxy failed";
+            error instanceof Error ? error.message : "Airports proxy failed";
           return withCors(json({ error: message }, 502));
-        } finally {
-          weatherInFlight.delete(coalesceKey);
         }
-      })();
+      }
 
-      weatherInFlight.set(coalesceKey, task);
-      return await task;
+      const datasets = parseDatasets(url.searchParams.get("datasets"));
+      if (!datasets) return withCors(json({ error: "Invalid datasets" }, 400));
+      const key = `wx:v2:${place}:${datasets}`;
+      const cached = await readCache(env, key, now, fresh, stale);
+      if (cached.fresh) return withCors(json(cached.fresh.weather));
+      try {
+        const weather = await fetchFromApple(env, lat, lon, datasets);
+        const payload: WeatherCachePayload = { fetchedAt: Date.now(), weather };
+        await env.WEATHER_CACHE.put(key, JSON.stringify(payload), {
+          expirationTtl: stale,
+        });
+        return withCors(json(weather));
+      } catch (error) {
+        if (cached.stale) return withCors(json(cached.stale.weather));
+        const message =
+          error instanceof Error ? error.message : "Weather proxy failed";
+        return withCors(json({ error: message }, 502));
+      }
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Weather proxy runtime error";

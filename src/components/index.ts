@@ -1,5 +1,6 @@
 export {
   ConditionsGrid,
+  toStatusIndicator,
   type GridItem,
   type ConditionsGridProps,
   ConditionBox,

@@ -58,14 +58,16 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
       val views = RemoteViews(context.packageName, R.layout.widget_go_nogo)
 
       // The widget is a Pro feature; free users see an upgrade placeholder.
-      val (background, icon, color, fallbackLabel) = if (!isPro) {
-        WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, "Upgrade to Pro")
+      val (background, icon, color, fallbackLabelRes) = if (!isPro) {
+        WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, R.string.gonogo_widget_upgrade)
       } else when (status) {
-        "green" -> WidgetStyle(R.drawable.widget_bg_green, R.drawable.ic_widget_check, COLOR_GREEN, "Go")
-        "yellow" -> WidgetStyle(R.drawable.widget_bg_yellow, R.drawable.ic_widget_warning, COLOR_YELLOW, "Caution")
-        "red" -> WidgetStyle(R.drawable.widget_bg_red, R.drawable.ic_widget_close, COLOR_RED, "No Go")
-        else -> WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, "Open app")
+        "green" -> WidgetStyle(R.drawable.widget_bg_green, R.drawable.ic_widget_check, COLOR_GREEN, R.string.gonogo_widget_go)
+        "yellow" -> WidgetStyle(R.drawable.widget_bg_yellow, R.drawable.ic_widget_warning, COLOR_YELLOW, R.string.gonogo_widget_caution)
+        "red" -> WidgetStyle(R.drawable.widget_bg_red, R.drawable.ic_widget_close, COLOR_RED, R.string.gonogo_widget_no_go)
+        else -> WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, R.string.gonogo_widget_open_app)
       }
+
+      val fallbackLabel = context.getString(fallbackLabelRes)
 
       views.setInt(R.id.widget_root, "setBackgroundResource", background)
       views.setImageViewResource(R.id.widget_icon, icon)
@@ -98,6 +100,6 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
     val background: Int,
     val icon: Int,
     val color: Int,
-    val fallbackLabel: String,
+    val fallbackLabelRes: Int,
   )
 }

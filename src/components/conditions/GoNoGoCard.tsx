@@ -4,27 +4,29 @@ import { Ionicons } from "@expo/vector-icons";
 import type { SafetyStatus } from "../../types/weather";
 import { LoadingBox } from "./LoadingBox";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
+import type { TextKey } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const STATUS_CONFIG: Record<
   SafetyStatus,
-  { label: string; icon: keyof typeof Ionicons.glyphMap; bg: string; text: string; iconColor: string }
+  { label: TextKey; icon: keyof typeof Ionicons.glyphMap; bg: string; text: string; iconColor: string }
 > = {
   green: {
-    label: "Go",
+    label: "status.go",
     icon: "checkmark-circle",
     bg: "bg-safe-green/20",
     text: "text-safe-green",
     iconColor: "#22c55e",
   },
   yellow: {
-    label: "Caution",
+    label: "status.caution",
     icon: "warning",
     bg: "bg-caution-yellow/20",
     text: "text-caution-yellow",
     iconColor: "#eab308",
   },
   red: {
-    label: "No Go",
+    label: "status.noGo",
     icon: "close-circle",
     bg: "bg-danger-red/20",
     text: "text-danger-red",
@@ -45,6 +47,7 @@ export interface GoNoGoCardProps {
  * Replaces the drone image in the first hero slot when Go/No-Go is enabled.
  */
 export function GoNoGoCard({ status, onPress, size = "default", isLoading = false }: GoNoGoCardProps) {
+  const t = useT();
   const config = STATUS_CONFIG[status];
   const minHeight = size === "large" ? BOX_HEIGHT_TABLET : BOX_HEIGHT;
   const content = (
@@ -58,8 +61,11 @@ export function GoNoGoCard({ status, onPress, size = "default", isLoading = fals
           size={size === "large" ? 38 : 32}
           color={config.iconColor}
         />
-        <Text className={`font-bold mt-1 ${config.text} ${size === "large" ? "text-lg" : "text-base"}`}>
-          {config.label}
+        <Text
+          className={`font-bold mt-1 ${config.text} ${size === "large" ? "text-lg" : "text-base"}`}
+          numberOfLines={1}
+        >
+          {t(config.label)}
         </Text>
       </View>
       {isLoading && <LoadingBox />}

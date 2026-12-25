@@ -7,6 +7,8 @@ import type { WeightClassId } from "../constants/droneThresholds";
 import { getThresholdsForWeightClass } from "../constants/droneThresholds";
 import { findNextGoTime } from "../utils/goNoGo";
 import { formatSunTime } from "../utils/conversions";
+import { t } from "../i18n";
+import { useT } from "../i18n/useT";
 
 const STORAGE_KEY = "dronepal_goNotifyRequest";
 const ANDROID_CHANNEL_ID = "go-alerts";
@@ -35,8 +37,8 @@ async function ensurePermission(): Promise<boolean> {
     if (requested.granted) return true;
   }
   Alert.alert(
-    "Notifications disabled",
-    "To get a Go alert, allow notifications for DronePal in your device settings.",
+    t("alert.disabledTitle"),
+    t("alert.disabledBody"),
   );
   return false;
 }
@@ -44,7 +46,7 @@ async function ensurePermission(): Promise<boolean> {
 async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-    name: "Go alerts",
+    name: t("alert.channel"),
     importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
@@ -69,8 +71,8 @@ async function scheduleGoNotification(
   await ensureAndroidChannel();
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
-      title: "It's a Go ✅",
-      body: "Forecast looks good for flying around this time. Open DronePal to confirm current conditions.",
+      title: t("alert.pushTitle"),
+      body: t("alert.pushBody"),
       ...(Platform.OS === "android" ? { channelId: ANDROID_CHANNEL_ID } : null),
     },
     trigger: {
@@ -100,6 +102,7 @@ export function useGoNotification({
   droneWeightClass,
   use24h,
 }: UseGoNotificationArgs) {
+  const t = useT();
   const [notifyArmed, setNotifyArmed] = useState(false);
   const storedRef = useRef<StoredRequest>({ notificationId: null, scheduledAt: null });
   const loadedRef = useRef(false);
@@ -162,19 +165,21 @@ export function useGoNotification({
     }
   }, [notifyArmed, status, weather, disarm]);
 
-  // Reschedule silently whenever the forecast or drone class changes.
+  // Reschedule silently whenever the forecast, the drone class or the language changes.
   useEffect(() => {
     if (!notifyArmed || !weather || !loadedRef.current) return;
     let cancelled = false;
     (async () => {
       await cancelScheduled(storedRef.current.notificationId);
       const stored = await scheduleGoNotification(weather, droneWeightClass);
-      if (!cancelled) await persist(true, stored);
+      // A newer run took over meanwhile: drop this one, or the user would be notified twice.
+      if (cancelled) await cancelScheduled(stored.notificationId);
+      else await persist(true, stored);
     })();
     return () => {
       cancelled = true;
     };
-  }, [notifyArmed, weather, droneWeightClass, persist]);
+  }, [notifyArmed, weather, droneWeightClass, persist, t]);
 
   const toggleGoNotification = useCallback(async () => {
     if (notifyArmed) {
@@ -189,16 +194,18 @@ export function useGoNotification({
     await persist(true, stored);
     if (stored.scheduledAt != null) {
       Alert.alert(
-        "Go alert set",
-        `Forecast turns Go around ${formatSunTime(new Date(stored.scheduledAt).toISOString(), use24h)}. We'll notify you then.`,
+        t("info.alertSet"),
+        t("alert.setBody", {
+          time: formatSunTime(new Date(stored.scheduledAt).toISOString(), use24h),
+        }),
       );
     } else {
       Alert.alert(
-        "Go alert set",
-        "No Go window in the next 24 h forecast yet. We'll keep watching and update the alert when conditions refresh.",
+        t("info.alertSet"),
+        t("alert.noWindowBody"),
       );
     }
-  }, [notifyArmed, weather, droneWeightClass, use24h, disarm, persist]);
+  }, [notifyArmed, weather, droneWeightClass, use24h, disarm, persist, t]);
 
   return { notifyArmed, toggleGoNotification };
 }

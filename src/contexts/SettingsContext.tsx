@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
+import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type {
   Settings,
@@ -15,6 +16,11 @@ import type {
 } from "../types/settings";
 import type { WeightClassId } from "../constants/droneThresholds";
 import { DEFAULT_SETTINGS } from "../types/settings";
+import { isLanguageCode, type LanguageSetting } from "../i18n";
+import { applyLanguage, regionalSettings } from "../i18n/device";
+
+// Start in the phone's language; the saved choice follows once it is loaded.
+applyLanguage("auto");
 
 const SETTINGS_STORAGE_KEY = "@dronepal/settings";
 
@@ -26,13 +32,18 @@ interface SettingsContextValue {
   setCompassEnabled: (enabled: boolean) => void;
   setMapType: (mapType: MapType) => void;
   setDroneWeightClass: (id: WeightClassId) => void;
+  setLanguage: (language: LanguageSetting) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 function mergeWithDefaults(loaded: Partial<Settings> | null): Settings {
-  if (!loaded || typeof loaded !== "object") return DEFAULT_SETTINGS;
-  return { ...DEFAULT_SETTINGS, ...loaded };
+  // Nothing saved means a first start: begin with the units of the phone's region.
+  if (!loaded || typeof loaded !== "object") {
+    return { ...DEFAULT_SETTINGS, ...regionalSettings() };
+  }
+  const merged = { ...DEFAULT_SETTINGS, ...loaded };
+  return isLanguageCode(merged.language) ? merged : { ...merged, language: "auto" };
 }
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -44,7 +55,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         try {
           const loaded = raw ? (JSON.parse(raw) as Partial<Settings>) : null;
-          setSettings(mergeWithDefaults(loaded));
+          const merged = mergeWithDefaults(loaded);
+          applyLanguage(merged.language);
+          setSettings(merged);
         } catch {
           setSettings(DEFAULT_SETTINGS);
         }
@@ -56,6 +69,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return;
     AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   }, [hydrated, settings]);
+
+  // Phone language changed while the app was in the background: follow it.
+  useEffect(() => {
+    applyLanguage(settings.language);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") applyLanguage(settings.language);
+    });
+    return () => subscription.remove();
+  }, [settings.language]);
 
   const setUnits = useCallback((units: Units) => {
     setSettings((s) => {
@@ -89,6 +111,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setSettings((s) => ({ ...s, droneWeightClass }));
   }, []);
 
+  const setLanguage = useCallback((language: LanguageSetting) => {
+    applyLanguage(language);
+    setSettings((s) => ({ ...s, language }));
+  }, []);
+
   return (
     <SettingsContext.Provider
       value={{
@@ -99,6 +126,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setCompassEnabled,
         setMapType,
         setDroneWeightClass,
+        setLanguage,
       }}
     >
       {children}

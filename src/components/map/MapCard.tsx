@@ -10,6 +10,8 @@ import MapView from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { LoadingBox } from "../conditions/LoadingBox";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "../conditions/types";
+import { caps } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const ICON_COLOR = "#94a3b8";
 const ICON_SIZE = 22;
@@ -37,6 +39,7 @@ export function MapCard({
   size = "default",
   isLoading = false,
 }: MapCardProps) {
+  const t = useT();
   const hasCoords =
     latitude != null &&
     longitude != null &&
@@ -79,9 +82,9 @@ export function MapCard({
             )}
           </View>
           <View className="flex-1 min-w-0">
-            <Text className="section-label text-xs">No Fly Zone</Text>
+            <Text className="section-label text-xs">{caps(t("grid.noFlyZone"))}</Text>
             <Text className="text-white font-semibold mt-0.5 text-lg">
-              View map
+              {t("grid.viewMap")}
             </Text>
           </View>
         </View>

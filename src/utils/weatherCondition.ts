@@ -1,33 +1,5 @@
-const CONDITION_LABELS: Record<string, string> = {
-  Clear: "Clear",
-  MostlyClear: "Mostly clear",
-  PartlyCloudy: "Partly cloudy",
-  MostlyCloudy: "Mostly cloudy",
-  Cloudy: "Cloudy",
-  Foggy: "Foggy",
-  Haze: "Haze",
-  Smoky: "Smoky",
-  BlowingDust: "Blowing dust",
-  Breezy: "Breezy",
-  Windy: "Windy",
-  Drizzle: "Drizzle",
-  Rain: "Rain",
-  HeavyRain: "Heavy rain",
-  SunShowers: "Sun showers",
-  Thunderstorms: "Thunderstorms",
-  IsolatedThunderstorms: "Isolated thunderstorms",
-  ScatteredThunderstorms: "Scattered thunderstorms",
-  StrongStorms: "Strong storms",
-  Flurries: "Flurries",
-  Snow: "Snow",
-  Sleet: "Sleet",
-  WintryMix: "Wintry mix",
-  SunFlurries: "Sun flurries",
-  Blizzard: "Blizzard",
-  Frigid: "Frigid",
-  Hail: "Hail",
-  Hot: "Hot",
-};
+import { t, type TextKey } from "../i18n";
+import { en } from "../i18n/texts/en";
 
 /** Ionicons name for each condition (sun, rain, clouds, etc.). */
 const CONDITION_ICONS: Record<string, string> = {
@@ -59,18 +31,24 @@ const CONDITION_ICONS: Record<string, string> = {
   Frigid: "snow",
   Hail: "thunderstorm",
   Hot: "sunny",
+  BlowingSnow: "snow",
+  HeavySnow: "snow",
+  FreezingDrizzle: "rainy",
+  FreezingRain: "rainy",
+  Hurricane: "thunderstorm",
+  TropicalStorm: "thunderstorm",
 };
 
 export function conditionCodeToLabel(code: string | null): string {
   if (!code) return "—";
-  return (
-    CONDITION_LABELS[code] ??
-    code
-      .replace(/([A-Z])/g, " $1")
-      .trim()
-      .toLowerCase()
-      .replace(/^./, (c) => c.toUpperCase())
-  );
+  const key = `weather.${code}`;
+  if (key in en) return t(key as TextKey);
+  // A code Apple added later: show its own words, e.g. "HeavySnow" as "Heavy snow".
+  return code
+    .replace(/([A-Z])/g, " $1")
+    .trim()
+    .toLowerCase()
+    .replace(/^./, (c) => c.toUpperCase());
 }
 
 export function conditionCodeToIcon(code: string | null): string {

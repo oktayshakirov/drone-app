@@ -6,14 +6,15 @@ import React, {
   useCallback,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { TextKey } from "../i18n";
 
 export type OnboardingStepType = "feature" | "weightClass" | "preferences";
 
 export interface OnboardingStep {
   id: string;
   type: OnboardingStepType;
-  title: string;
-  description: string;
+  title: TextKey;
+  description: TextKey | null;
 }
 
 interface OnboardingContextType {
@@ -41,43 +42,38 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: "welcome",
     type: "feature",
-    title: "Welcome to Drone Pal",
-    description:
-      "Drone Pal is your preflight companion. Get an instant Go or No Go for any drone, using live weather and safety data.",
+    title: "onboarding.welcome.title",
+    description: "onboarding.welcome.body",
   },
   {
     id: "go-n-go",
     type: "feature",
-    title: "One Glance. One Decision.",
-    description:
-      "We turn wind, gusts, visibility, and rain into a single status. Green means safe to fly. Yellow means use caution. Red means stay grounded. All tuned to your drone’s weight.",
+    title: "onboarding.status.title",
+    description: "onboarding.status.body",
   },
   {
     id: "forecast-map",
     type: "feature",
-    title: "No Fly Zone Map",
-    description:
-      "See airports, heliports, and caution zones at a glance. A simple reference so you stay compliant and fly safe.",
+    title: "onboarding.map.title",
+    description: "onboarding.map.body",
   },
   {
     id: "weight",
     type: "weightClass",
-    title: "Pick Your Weight Class",
-    description:
-      "Not all drones handle wind the same. Under 250g to 1kg plus: we'll set your safety thresholds so alerts match your rig.",
+    title: "onboarding.weight.title",
+    description: "onboarding.weight.body",
   },
   {
     id: "preferences",
     type: "preferences",
-    title: "Your way",
-    description: "",
+    title: "onboarding.preferences.title",
+    description: null,
   },
   {
     id: "done",
     type: "feature",
-    title: "You’re All Set",
-    description:
-      "Try Drone Pal Pro for extra features, or fly free. Tap Get Started and fly safe.",
+    title: "onboarding.done.title",
+    description: "onboarding.done.body",
   },
 ];
 

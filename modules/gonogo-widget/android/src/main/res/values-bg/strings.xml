@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gonogo_widget_label">Да летя ли?</string>
+  <string name="gonogo_widget_description">Условията за полет в момента с един поглед.</string>
+  <string name="gonogo_widget_go">Лети</string>
+  <string name="gonogo_widget_caution">Внимание</string>
+  <string name="gonogo_widget_no_go">Не лети</string>
+  <string name="gonogo_widget_open_app">Отвори приложението</string>
+  <string name="gonogo_widget_upgrade">Вземи Pro</string>
+</resources>

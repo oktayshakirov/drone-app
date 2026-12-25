@@ -20,6 +20,7 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import type MapView from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSettings } from "../../contexts/SettingsContext";
 import {
@@ -31,20 +32,25 @@ import {
   getAirportTypeOverlapPriority,
   type MapAirportLegendKey,
 } from "../../constants/airportColors";
-import type { Airport } from "../../api/airports";
+import { airportsInBox, boxAround, type Airport } from "../../utils/airports";
 import type { MapType } from "../../types/settings";
 import {
   MapSearchBar,
   NoFlyZoneMapView,
-  MAX_MAP_RENDERED_AIRPORTS,
-  dedupeOverlappingAirportsKeepLargest,
-  distanceKm,
+  airportsInArea,
+  areaFits,
+  areaForRegion,
   isValidMapCoordinate,
+  pickAirportsToDraw,
+  DEFAULT_LATITUDE_DELTA,
+  DEFAULT_LONGITUDE_DELTA,
   NOMINATIM_URL,
   SEARCH_DEBOUNCE_MS,
-  useMapViewportAirports,
+  type MapRegion,
   type SearchResult,
 } from "../map";
+import type { TextKey } from "../../i18n";
+import { useT } from "../../i18n/useT";
 
 const FALLBACK_TOP_INSET = Platform.select({
   ios: 47,
@@ -52,12 +58,14 @@ const FALLBACK_TOP_INSET = Platform.select({
   default: 0,
 });
 
-const MAP_TYPE_OPTIONS: { value: MapType; label: string }[] = [
-  { value: "standard", label: "Standard" },
-  { value: "hybrid", label: "Satellite" },
+const MAP_TYPE_OPTIONS: { value: MapType; label: TextKey }[] = [
+  { value: "standard", label: "map.standard" },
+  { value: "hybrid", label: "map.satellite" },
 ];
 
 const FALLBACK_USER_COORD = { lat: 20, lng: 0 };
+/** Farther away than the widest circle, so every zone over a tapped point is found. */
+const TAP_SEARCH_KM = 10;
 
 interface MapModalProps {
   visible: boolean;
@@ -69,22 +77,21 @@ interface MapModalProps {
   revenueCatAvailable?: boolean;
 }
 
-type ZoneTapStatus =
-  | {
-      kind: "none";
-      color: string;
-      message: string;
-    }
-  | {
-      kind: "allowed";
-      color: string;
-      message: string;
-    }
-  | {
-      kind: "prohibited";
-      color: string;
-      message: string;
-    };
+interface ZoneTapStatus {
+  kind: "none" | "allowed" | "prohibited";
+  color: string;
+  message: TextKey;
+  detail?: TextKey;
+}
+
+function regionAt(latitude: number, longitude: number): MapRegion {
+  return {
+    latitude,
+    longitude,
+    latitudeDelta: DEFAULT_LATITUDE_DELTA,
+    longitudeDelta: DEFAULT_LONGITUDE_DELTA,
+  };
+}
 
 function distanceMeters(
   lat1: number,
@@ -136,16 +143,15 @@ function evaluateTappedZone(
     return {
       kind: isStrictProhibitedAirport ? "prohibited" : "allowed",
       color: getAirportPinColor(zoneAirport.type),
-      message: isStrictProhibitedAirport
-        ? "Flight prohibited"
-        : "Flight allowed under conditions\nSubject to your pilot license privileges and the laws of the country you are flying in.",
+      message: isStrictProhibitedAirport ? "map.prohibited" : "map.conditional",
+      detail: isStrictProhibitedAirport ? undefined : "map.conditionalDetail",
     };
   }
 
   return {
     kind: "none",
     color: "#94a3b8",
-    message: "No geographical zones known",
+    message: "map.noZones",
   };
 }
 
@@ -201,6 +207,7 @@ function MapModalContent({
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
 
+  const t = useT();
   const [mapTypeMenuVisible, setMapTypeMenuVisible] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -216,23 +223,21 @@ function MapModalContent({
 
   const mapType = settings.mapType;
 
-  const {
-    airports,
-    airportsLoading,
-    idleCountdownSeconds,
-    mapViewCenter,
-    mapRef,
-    centerOnRegion,
-    requestAirportsForUser,
-    onRegionChangeStart,
-    onRegionChangeComplete,
-    initialRegion,
-  } = useMapViewportAirports({
-    visible,
-    isNative,
-    userLat: userLatResolved,
-    userLng: userLngResolved,
-  });
+  const mapRef = useRef<React.ComponentRef<typeof MapView> | null>(null);
+  const initialRegion = useMemo(
+    () => regionAt(userLatResolved, userLngResolved),
+    [userLatResolved, userLngResolved],
+  );
+  const [area, setArea] = useState(() => areaForRegion(initialRegion));
+  const onRegionChangeComplete = useCallback((region: MapRegion) => {
+    if (!isValidMapCoordinate(region.latitude, region.longitude)) return;
+    setArea((current) =>
+      areaFits(current, region) ? current : areaForRegion(region),
+    );
+  }, []);
+  const centerOnRegion = useCallback((lat: number, lng: number) => {
+    mapRef.current?.animateToRegion(regionAt(lat, lng), 350);
+  }, []);
 
   const [airportTypesSheetVisible, setAirportTypesSheetVisible] =
     useState(false);
@@ -240,25 +245,19 @@ function MapModalContent({
     Record<MapAirportLegendKey, boolean>
   >(() => defaultAirportLegendVisibility());
 
-  const airportsForMap = useMemo(() => {
-    return airports.filter((a) => {
-      const key = airportTypeToLegendKey(a.type);
-      return airportLegendVisibility[key] !== false;
-    });
-  }, [airports, airportLegendVisibility]);
-  const airportsForStatus = useMemo(() => {
-    const deduped = dedupeOverlappingAirportsKeepLargest(
-      airportsForMap.filter((a) => isValidMapCoordinate(a.lat, a.lon)),
-    );
-    if (deduped.length <= MAX_MAP_RENDERED_AIRPORTS) return deduped;
-    return [...deduped]
-      .sort(
-        (a, b) =>
-          distanceKm(a.lat, a.lon, mapViewCenter.lat, mapViewCenter.lng) -
-          distanceKm(b.lat, b.lon, mapViewCenter.lat, mapViewCenter.lng),
-      )
-      .slice(0, MAX_MAP_RENDERED_AIRPORTS);
-  }, [airportsForMap, mapViewCenter.lat, mapViewCenter.lng]);
+  const isTypeShown = useCallback(
+    (airport: Airport) =>
+      airportLegendVisibility[airportTypeToLegendKey(airport.type)],
+    [airportLegendVisibility],
+  );
+  const airportsToDraw = useMemo(
+    () =>
+      pickAirportsToDraw(airportsInArea(area).filter(isTypeShown), {
+        lat: (area.box.south + area.box.north) / 2,
+        lon: (area.box.west + area.box.east) / 2,
+      }),
+    [area, isTypeShown],
+  );
   const [selectedPoint, setSelectedPoint] = useState<{
     latitude: number;
     longitude: number;
@@ -337,21 +336,21 @@ function MapModalContent({
       latitude: number;
       longitude: number;
     }) => {
-      const status = evaluateTappedZone(lat, lon, airportsForStatus);
+      const nearby = airportsInBox(boxAround(lat, lon, TAP_SEARCH_KM));
+      const status = evaluateTappedZone(lat, lon, nearby.filter(isTypeShown));
       setSelectedPoint({
         latitude: lat,
         longitude: lon,
         status,
       });
     },
-    [airportsForStatus],
+    [isTypeShown],
   );
 
   const handleCenterLocation = useCallback(() => {
     if (!isValidMapCoordinate(latitude, longitude)) return;
     centerOnRegion(latitude, longitude);
-    requestAirportsForUser(latitude, longitude);
-  }, [latitude, longitude, centerOnRegion, requestAirportsForUser]);
+  }, [latitude, longitude, centerOnRegion]);
 
   const onSelectSearchResult = useCallback(
     (item: SearchResult) => {
@@ -363,10 +362,9 @@ function MapModalContent({
         setSearchQuery("");
         setSearchResults([]);
         Keyboard.dismiss();
-        requestAirportsForUser(lat, lon);
       }
     },
-    [centerOnRegion, requestAirportsForUser],
+    [centerOnRegion],
   );
 
   const searchResultKeyExtractor = useCallback(
@@ -382,13 +380,13 @@ function MapModalContent({
       ]}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>No Fly Zone Map</Text>
+        <Text style={styles.title}>{t("map.title")}</Text>
         <Pressable
           onPress={onClose}
           style={styles.closeButton}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityRole="button"
-          accessibilityLabel="Close map"
+          accessibilityLabel={t("map.close")}
         >
           <Ionicons name="close" size={24} color="#94a3b8" />
         </Pressable>
@@ -404,41 +402,14 @@ function MapModalContent({
         keyExtractor={searchResultKeyExtractor}
       />
 
-      {(idleCountdownSeconds != null || airportsLoading) && (
-        <View
-          style={styles.loadingBar}
-          accessibilityLiveRegion="polite"
-          accessibilityRole="progressbar"
-          accessibilityLabel={
-            airportsLoading
-              ? "Loading airports"
-              : idleCountdownSeconds != null
-                ? `Stay still, ${idleCountdownSeconds} seconds to load airports`
-                : undefined
-          }
-        >
-          <ActivityIndicator size="small" color="#94a3b8" />
-          <Text style={styles.loadingText}>
-            {airportsLoading
-              ? "Loading airports…"
-              : idleCountdownSeconds != null
-                ? `Stay still — ${idleCountdownSeconds}s to load airports`
-                : ""}
-          </Text>
-        </View>
-      )}
-
       {isNative ? (
         <View style={styles.mapWrapper}>
           <NoFlyZoneMapView
             latitude={userLatResolved}
             longitude={userLngResolved}
-            viewCenterLat={mapViewCenter.lat}
-            viewCenterLng={mapViewCenter.lng}
-            airports={airportsForMap}
+            airports={airportsToDraw}
             mapRef={mapRef}
             initialRegion={initialRegion}
-            onRegionChangeStart={onRegionChangeStart}
             onRegionChangeComplete={onRegionChangeComplete}
             mapType={mapType}
             onMapPress={handleMapPress}
@@ -471,14 +442,11 @@ function MapModalContent({
               />
               <View style={styles.zoneStatusTextWrap}>
                 <Text style={styles.zoneStatusMainText}>
-                  {selectedPoint.status.message.split("\n")[0]}
+                  {t(selectedPoint.status.message)}
                 </Text>
-                {selectedPoint.status.message.includes("\n") ? (
+                {selectedPoint.status.detail ? (
                   <Text style={styles.zoneStatusSubText}>
-                    {selectedPoint.status.message
-                      .split("\n")
-                      .slice(1)
-                      .join(" ")}
+                    {t(selectedPoint.status.detail)}
                   </Text>
                 ) : null}
               </View>
@@ -489,7 +457,7 @@ function MapModalContent({
             <Pressable
               style={styles.mapTypeMenuBackdrop}
               onPress={() => setMapTypeMenuVisible(false)}
-              accessibilityLabel="Dismiss map type menu"
+              accessibilityLabel={t("map.closeMenu")}
               accessibilityRole="button"
             />
           )}
@@ -501,7 +469,7 @@ function MapModalContent({
               setAirportTypesSheetVisible(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Airport types: show or hide on map"
+            accessibilityLabel={t("map.typesButton")}
           >
             {MAP_AIRPORT_LEGEND_ENTRIES.map((entry) => (
               <View
@@ -514,7 +482,9 @@ function MapModalContent({
                 <View
                   style={[styles.legendDot, { backgroundColor: entry.color }]}
                 />
-                <Text style={styles.legendLabel}>{entry.label}</Text>
+                <Text style={styles.legendLabel}>
+                  {t(`map.type.${entry.key}`)}
+                </Text>
               </View>
             ))}
           </Pressable>
@@ -530,13 +500,13 @@ function MapModalContent({
               <Pressable
                 style={styles.airportTypesBackdrop}
                 onPress={() => setAirportTypesSheetVisible(false)}
-                accessibilityLabel="Dismiss airport types"
+                accessibilityLabel={t("map.closeMenu")}
                 accessibilityRole="button"
               />
               <View style={styles.airportTypesCard} accessibilityViewIsModal>
-                <Text style={styles.airportTypesTitle}>Airports on map</Text>
+                <Text style={styles.airportTypesTitle}>{t("map.airportsOnMap")}</Text>
                 <Text style={styles.airportTypesSubtitle}>
-                  Turn types off to hide them on the map.
+                  {t("map.airportsHint")}
                 </Text>
                 {MAP_AIRPORT_LEGEND_ENTRIES.map((entry) => (
                   <View key={entry.key} style={styles.airportTypesRow}>
@@ -548,7 +518,7 @@ function MapModalContent({
                         ]}
                       />
                       <Text style={styles.airportTypesRowLabel}>
-                        {entry.label}
+                        {t(`map.type.${entry.key}`)}
                       </Text>
                     </View>
                     <Switch
@@ -566,17 +536,22 @@ function MapModalContent({
                           : "#64748b"
                       }
                       ios_backgroundColor="#334155"
-                      accessibilityLabel={`Show ${entry.label}`}
+                      accessibilityLabel={t("map.showType", {
+                        type: t(`map.type.${entry.key}`),
+                      })}
                     />
                   </View>
                 ))}
+                <Text style={styles.airportTypesCredit}>
+                  © OpenStreetMap contributors
+                </Text>
                 <Pressable
                   style={styles.airportTypesDoneButton}
                   onPress={() => setAirportTypesSheetVisible(false)}
                   accessibilityRole="button"
-                  accessibilityLabel="Done"
+                  accessibilityLabel={t("common.done")}
                 >
-                  <Text style={styles.airportTypesDoneText}>Done</Text>
+                  <Text style={styles.airportTypesDoneText}>{t("common.done")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -596,7 +571,7 @@ function MapModalContent({
                     setMapTypeMenuVisible(false);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${opt.label} map style`}
+                  accessibilityLabel={t(opt.label)}
                   accessibilityState={{ selected: mapType === opt.value }}
                 >
                   <Text
@@ -605,7 +580,7 @@ function MapModalContent({
                       mapType === opt.value && styles.mapTypeOptionTextActive,
                     ]}
                   >
-                    {opt.label}
+                    {t(opt.label)}
                   </Text>
                 </Pressable>
               ))}
@@ -617,7 +592,7 @@ function MapModalContent({
               onPress={() => setMapTypeMenuVisible((v) => !v)}
               style={styles.mapButton}
               accessibilityRole="button"
-              accessibilityLabel="Map type"
+              accessibilityLabel={t("map.mapType")}
               accessibilityState={{ expanded: mapTypeMenuVisible }}
             >
               <Ionicons
@@ -636,7 +611,7 @@ function MapModalContent({
               }}
               style={styles.mapButton}
               accessibilityRole="button"
-              accessibilityLabel="Search place"
+              accessibilityLabel={t("map.searchPlace")}
               accessibilityState={{ expanded: searchVisible }}
             >
               <Ionicons
@@ -649,7 +624,7 @@ function MapModalContent({
               onPress={handleCenterLocation}
               style={styles.mapButton}
               accessibilityRole="button"
-              accessibilityLabel="Center on my location"
+              accessibilityLabel={t("map.centerMe")}
             >
               <Ionicons name="locate" size={22} color="#94a3b8" />
             </Pressable>
@@ -659,7 +634,7 @@ function MapModalContent({
         <View style={styles.placeholder}>
           <Ionicons name="map-outline" size={48} color="#64748b" />
           <Text style={styles.placeholderText}>
-            Maps are available on iOS and Android.
+            {t("map.unavailable")}
           </Text>
         </View>
       )}
@@ -685,18 +660,6 @@ const styles = StyleSheet.create({
   closeButton: {
     padding: 8,
     margin: -8,
-  },
-  loadingBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-  },
-  loadingText: {
-    fontSize: 13,
-    color: "#94a3b8",
   },
   mapWrapper: { flex: 1, position: "relative" },
   mapTypeMenuBackdrop: {
@@ -787,6 +750,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: "#e2e8f0",
     flex: 1,
+  },
+  airportTypesCredit: {
+    fontSize: 11,
+    color: "#64748b",
+    marginTop: 12,
   },
   airportTypesDoneButton: {
     marginTop: 18,

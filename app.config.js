@@ -4,8 +4,8 @@ module.exports = {
   expo: {
     name: "DronePal",
     slug: "dronepal",
-    version: "1.6.0",
-    runtimeVersion: "1.6.0",
+    version: "1.7.0",
+    runtimeVersion: "1.7.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "dark",
@@ -42,7 +42,7 @@ module.exports = {
       },
     },
     android: {
-      versionCode: 11,
+      versionCode: 12,
       adaptiveIcon: {
         foregroundImage: "./assets/splash-icon.png",
         backgroundColor: "#181818",
@@ -58,6 +58,12 @@ module.exports = {
     },
     plugins: [
       "expo-updates",
+      [
+        "expo-localization",
+        {
+          supportedLocales: ["en", "de", "fr", "es", "it", "pl", "pt-BR", "tr", "bg"],
+        },
+      ],
       [
         "expo-splash-screen",
         {
@@ -92,13 +98,9 @@ module.exports = {
         projectId:
           process.env.EAS_PROJECT_ID ?? "1c5dbeef-3c5a-4b39-aa6b-36445de02b3d",
       },
-      weatherKitTeamId: process.env.WEATHERKIT_TEAM_ID,
-      weatherKitServiceId: process.env.WEATHERKIT_SERVICE_ID,
-      weatherKitKeyId: process.env.WEATHERKIT_KEY_ID,
-      weatherKitPrivateKey: process.env.WEATHERKIT_PRIVATE_KEY,
+      // Everything in `extra` ships inside the app and can be read by anyone.
+      // The WeatherKit credentials live only in the backend Worker.
       weatherProxyBaseUrl: process.env.WEATHER_PROXY_BASE_URL,
-      airportsProxyBaseUrl: process.env.AIRPORTS_PROXY_BASE_URL,
-      weatherDirectEnabled: process.env.WEATHER_DIRECT_ENABLED,
       weatherDisabled: process.env.WEATHER_DISABLED,
       weatherRetryMax: process.env.WEATHER_RETRY_MAX,
       weatherRequestTimeoutMs: process.env.WEATHER_REQUEST_TIMEOUT_MS,

@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useT } from "../../i18n/useT";
 
 const TRACKING_CONSENT_KEY = "trackingConsent";
 
@@ -24,6 +25,7 @@ export interface ConsentDialogProps {
 }
 
 export function ConsentDialog({ onConsentCompleted }: ConsentDialogProps) {
+  const t = useT();
   const [modalVisible, setModalVisible] = useState(false);
 
   useEffect(() => {
@@ -93,18 +95,17 @@ export function ConsentDialog({ onConsentCompleted }: ConsentDialogProps) {
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
-          <Text style={styles.title}>Your Privacy & Experience</Text>
+          <Text style={styles.title}>{t("consent.title")}</Text>
           <Text style={styles.intro}>
-            To keep DronePal free, we ask for your consent to:
+            {t("consent.intro")}
           </Text>
 
           <View style={styles.listBlock}>
-            <Text style={styles.bullet}>• Show personalized ads</Text>
+            <Text style={styles.bullet}>{t("consent.item")}</Text>
           </View>
 
           <Text style={styles.disclaimer}>
-            Pro users don't see ads and we don't use their data for advertising.
-            You can change your choice anytime.
+            {t("consent.note")}
           </Text>
 
           <View style={styles.buttonContainer}>
@@ -112,11 +113,11 @@ export function ConsentDialog({ onConsentCompleted }: ConsentDialogProps) {
               onPress={handleDontAllow}
               style={styles.button}
             >
-              <Text style={styles.buttonText}>Don't Allow</Text>
+              <Text style={styles.buttonText}>{t("consent.deny")}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleAllow} style={styles.button}>
               <Text style={[styles.buttonText, styles.agreeButton]}>
-                Allow
+                {t("consent.allow")}
               </Text>
             </TouchableOpacity>
           </View>

@@ -29,6 +29,8 @@ export interface CurrentWeatherSummary {
 
 export interface HourlyForecastItem {
   date: string; // ISO
+  /** Missing in answers from an older backend and in weather saved before the update. */
+  conditionCode?: string | null;
   windSpeedMps: number;
   windGustMps: number | null;
   windDirectionDegrees: number | null;

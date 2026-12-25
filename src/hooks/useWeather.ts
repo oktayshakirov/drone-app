@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WeatherData } from "../types/weather";
-import { fetchWeather } from "../api/weatherKit";
-import type { WeatherKitEnv } from "../api/weatherKit";
+import { fetchWeather } from "../api/weather";
+import type { WeatherEnv } from "../api/weather";
 import { fetchCurrentKpIndex } from "../api/kpIndex";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -43,7 +43,7 @@ async function writeCache(key: string, data: WeatherData): Promise<void> {
 export function useWeather(
   latitude: number | null,
   longitude: number | null,
-  env: WeatherKitEnv | null,
+  env: WeatherEnv | null,
   isOffline: boolean = false,
 ): {
   data: WeatherData | null;
@@ -112,11 +112,7 @@ export function useWeather(
       return;
     }
 
-    const hasProxy = Boolean(env?.proxyBaseUrl?.trim());
-    const hasDirect =
-      Boolean(env?.teamId && env?.serviceId && env?.keyId && env?.privateKeyPem) &&
-      (env?.directEnabled ?? true);
-    if (!hasProxy && !hasDirect) {
+    if (!env?.proxyBaseUrl?.trim()) {
       setData(null);
       setError(null);
       setLoading(true);
@@ -131,7 +127,7 @@ export function useWeather(
     setError(null);
 
     try {
-      const weather = await fetchWeather(latitude, longitude, env ?? {});
+      const weather = await fetchWeather(latitude, longitude, env);
       let next = weather;
       try {
         const kp = await fetchCurrentKpIndex();

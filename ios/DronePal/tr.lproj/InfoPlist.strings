@@ -1,0 +1,8 @@
+/* The questions iOS asks before the app may use something. */
+NSCameraUsageDescription = "Uçuş belgelerini çekmek için DronePal'ın kamerayı kullanmasına izin ver.";
+NSLocationWhenInUseUsageDescription = "DronePal, uçacağın yerin hava durumunu almak için konumunu kullanır.";
+NSLocationAlwaysAndWhenInUseUsageDescription = "DronePal, uçacağın yerin hava durumunu almak için konumunu kullanır.";
+NSLocationAlwaysUsageDescription = "DronePal, uçacağın yerin hava durumunu almak için konumunu kullanır.";
+NSPhotoLibraryAddUsageDescription = "DronePal, çektiğin belge fotoğraflarını fotoğraf arşivine kaydedebilir.";
+NSPhotoLibraryUsageDescription = "Uçuş belgeleri eklemek için DronePal'ın fotoğraflarına erişmesine izin ver.";
+NSUserTrackingUsageDescription = "Bu sayede sana ilgili reklamlar gösterebiliriz ve DronePal'ı desteklersin.";
