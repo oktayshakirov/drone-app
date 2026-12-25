@@ -47,7 +47,7 @@ export const es: Texts = {
   "grid.uvIndex": "Índice UV",
   "grid.humidity": "Humedad",
   "grid.map": "Mapa",
-  "grid.viewMap": "Ver mapa",
+  "grid.viewMap": "Mapa",
   "grid.noFlyZone": "Zonas restringidas",
   "grid.cameraTutorials": "Guías de cámara",
   "grid.startLearning": "Ver guías",

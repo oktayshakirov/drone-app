@@ -47,7 +47,7 @@ export const ptBR: Texts = {
   "grid.uvIndex": "Índice UV",
   "grid.humidity": "Umidade",
   "grid.map": "Mapa",
-  "grid.viewMap": "Ver mapa",
+  "grid.viewMap": "Mapa",
   "grid.noFlyZone": "Zonas proibidas",
   "grid.cameraTutorials": "Dicas de câmera",
   "grid.startLearning": "Ver dicas",
