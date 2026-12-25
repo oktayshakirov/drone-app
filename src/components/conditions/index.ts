@@ -9,6 +9,7 @@ export { WindCard } from "./WindCard";
 export type { WindCardProps } from "./WindCard";
 export { GoNoGoCard } from "./GoNoGoCard";
 export type { GoNoGoCardProps } from "./GoNoGoCard";
+export { WeatherCredit } from "./WeatherCredit";
 export { StatusIndicatorDot } from "./StatusIndicatorDot";
 export type { StatusIndicatorDotProps } from "./StatusIndicatorDot";
 export type { GridItem, ConditionBoxShape } from "./types";

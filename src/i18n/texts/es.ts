@@ -22,6 +22,13 @@ export const es: Texts = {
   "home.stale": "Las condiciones que ves se guardaron {age}. Desliza hacia abajo para actualizar.",
   "home.findingArea": "Buscando tu ubicación...",
   "home.poweredBy": "Datos de",
+  "home.dataSources": "Otras fuentes de datos",
+  "home.noLocation": "Sin ubicación",
+  "home.noLocationHint":
+    "DronePal necesita un lugar para mostrar el tiempo. Permite el acceso a tu ubicación en los ajustes o elige tú un lugar.",
+  "home.openSettings": "Abrir ajustes",
+  "home.loadFailed": "No se pudo cargar el tiempo.",
+  "home.tryAgain": "Intentar de nuevo",
   "home.conditions": "Condiciones",
   "home.min": "Mín. {temp}",
   "home.max": "Máx. {temp}",

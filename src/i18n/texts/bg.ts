@@ -22,6 +22,13 @@ export const bg: Texts = {
   "home.stale": "Показаните условия са запазени {age}. Дръпни надолу, за да обновиш.",
   "home.findingArea": "Търсим къде си...",
   "home.poweredBy": "Данни от",
+  "home.dataSources": "Други източници на данни",
+  "home.noLocation": "Няма местоположение",
+  "home.noLocationHint":
+    "DronePal има нужда от място, за да покаже времето. Разреши достъп до местоположението в настройките или избери място.",
+  "home.openSettings": "Отвори настройките",
+  "home.loadFailed": "Времето не можа да се зареди.",
+  "home.tryAgain": "Опитай пак",
   "home.conditions": "Условия",
   "home.min": "Мин. {temp}",
   "home.max": "Макс. {temp}",

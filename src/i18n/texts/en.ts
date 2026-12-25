@@ -23,6 +23,13 @@ export const en = {
   "home.stale": "Showing saved conditions from {age}. Pull down to refresh.",
   "home.findingArea": "Finding your area...",
   "home.poweredBy": "Powered by",
+  "home.dataSources": "Other data sources",
+  "home.noLocation": "No location",
+  "home.noLocationHint":
+    "DronePal needs a place to show the weather. Allow location access in Settings, or choose a place yourself.",
+  "home.openSettings": "Open Settings",
+  "home.loadFailed": "The weather could not be loaded.",
+  "home.tryAgain": "Try again",
   "home.conditions": "Conditions",
   "home.min": "Min {temp}",
   "home.max": "Max {temp}",

@@ -22,6 +22,13 @@ export const tr: Texts = {
   "home.stale": "Gördüğün koşullar {age} kaydedildi. Yenilemek için aşağı çek.",
   "home.findingArea": "Konumun bulunuyor...",
   "home.poweredBy": "Veri kaynağı:",
+  "home.dataSources": "Diğer veri kaynakları",
+  "home.noLocation": "Konum yok",
+  "home.noLocationHint":
+    "DronePal'ın hava durumunu gösterebilmesi için bir yer gerekiyor. Ayarlardan konum erişimine izin ver veya kendin bir yer seç.",
+  "home.openSettings": "Ayarları aç",
+  "home.loadFailed": "Hava durumu yüklenemedi.",
+  "home.tryAgain": "Tekrar dene",
   "home.conditions": "Koşullar",
   "home.min": "Min. {temp}",
   "home.max": "Maks. {temp}",

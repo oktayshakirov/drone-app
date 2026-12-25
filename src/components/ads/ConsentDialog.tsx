@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
+  AppState,
   Modal,
   View,
   Text,
@@ -19,6 +20,28 @@ const COLORS = {
   textMuted: "#94a3b8",
   highlight: "#cbd5e1",
 };
+
+/** How often to ask again when iOS skipped the question. */
+const MAX_ATTEMPTS = 3;
+/** Time for the previous system window to disappear completely. */
+const SETTLE_MS = 600;
+
+/**
+ * iOS shows the tracking question only while the app is active and skips it silently otherwise. Right
+ * after the location question the app isn't active yet.
+ */
+async function waitUntilActive(): Promise<void> {
+  if (AppState.currentState !== "active") {
+    await new Promise<void>((resolve) => {
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state !== "active") return;
+        subscription.remove();
+        resolve();
+      });
+    });
+  }
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+}
 
 export interface ConsentDialogProps {
   onConsentCompleted: () => void;
@@ -47,19 +70,15 @@ export function ConsentDialog({ onConsentCompleted }: ConsentDialogProps) {
             getTrackingPermissionsAsync,
             requestTrackingPermissionsAsync,
           } = await import("expo-tracking-transparency");
-          const { status } = await getTrackingPermissionsAsync();
-          if (status === "undetermined") {
-            const { status: newStatus } = await requestTrackingPermissionsAsync();
-            await AsyncStorage.setItem(
-              TRACKING_CONSENT_KEY,
-              newStatus === "granted" ? "granted" : "denied"
-            );
-          } else {
-            await AsyncStorage.setItem(
-              TRACKING_CONSENT_KEY,
-              status === "granted" ? "granted" : "denied"
-            );
+          let { status } = await getTrackingPermissionsAsync();
+          for (let i = 0; i < MAX_ATTEMPTS && status === "undetermined"; i++) {
+            await waitUntilActive();
+            ({ status } = await requestTrackingPermissionsAsync());
           }
+          await AsyncStorage.setItem(
+            TRACKING_CONSENT_KEY,
+            status === "granted" ? "granted" : "denied",
+          );
         } catch {
           // Module or ATT unavailable; proceed without storing.
         }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -18,7 +19,8 @@ export function useLocation(): {
   coords: LocationCoords | null;
   placeName: string | null;
   devicePlaceName: string | null;
-  error: string | null;
+  /** True when the phone gives no location: access refused, or no fix and nothing saved from before. */
+  unavailable: boolean;
   loading: boolean;
   /** True after the OS location permission prompt has returned (granted or denied). Use to sequence other modals (e.g. ads consent). */
   foregroundPermissionResolved: boolean;
@@ -29,7 +31,9 @@ export function useLocation(): {
   const [devicePlaceName, setDevicePlaceName] = useState<string | null>(null);
   const [pickedCoords, setPickedCoords] = useState<LocationCoords | null>(null);
   const [pickedPlaceName, setPickedPlaceName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  /** Goes up when access was allowed in the phone's settings after all, and starts the search again. */
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [foregroundPermissionResolved, setForegroundPermissionResolved] =
     useState(false);
@@ -89,6 +93,8 @@ export function useLocation(): {
       if (key === appliedKey) return;
       appliedKey = key;
       setDeviceCoords({ latitude: lat, longitude: lon });
+      // A place picked while there was no location was only a stand-in.
+      if (attempt > 0) clearPickedLocation();
       void persist(lat, lon, null);
       if (refresh) void reverseGeocode(lat, lon);
     }
@@ -120,7 +126,7 @@ export function useLocation(): {
         status = result.status;
       } catch {
         if (!cancelled) {
-          setError('Failed to get location');
+          setUnavailable(appliedKey == null);
           setLoading(false);
         }
         return;
@@ -129,7 +135,7 @@ export function useLocation(): {
       }
       if (cancelled) return;
       if (status !== 'granted') {
-        setError('Location permission denied');
+        setUnavailable(appliedKey == null);
         setLoading(false);
         return;
       }
@@ -153,25 +159,39 @@ export function useLocation(): {
         });
         if (cancelled) return;
         applyDeviceLocation(fresh.coords.latitude, fresh.coords.longitude, true);
-      } catch (e) {
+      } catch {
         // If we already have coords (hydrated or last-known), keep showing them.
-        if (!cancelled && appliedKey == null) {
-          setError(e instanceof Error ? e.message : 'Failed to get location');
-        }
+        if (!cancelled) setUnavailable(appliedKey == null);
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
+    setUnavailable(false);
+    setLoading(true);
     init();
     return () => { cancelled = true; };
-  }, []);
+  }, [attempt, clearPickedLocation]);
+
+  // Back from the phone's settings: search again if access is allowed now.
+  useEffect(() => {
+    if (!unavailable) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      Location.getForegroundPermissionsAsync()
+        .then(({ granted }) => {
+          if (granted) setAttempt((n) => n + 1);
+        })
+        .catch(() => undefined);
+    });
+    return () => subscription.remove();
+  }, [unavailable]);
 
   return {
     coords,
     placeName,
     devicePlaceName,
-    error,
+    unavailable,
     loading,
     foregroundPermissionResolved,
     setPickedLocation,

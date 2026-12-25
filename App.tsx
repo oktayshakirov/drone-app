@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
+  Linking,
   View,
   Text,
   ScrollView,
@@ -10,7 +11,11 @@ import {
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import {
+  initialWindowMetrics,
+  SafeAreaProvider,
+  SafeAreaView,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import Constants from "expo-constants";
 import { useNetInfo } from "@react-native-community/netinfo";
@@ -20,6 +25,7 @@ import {
   type GridItem,
   ConditionBox,
   GoNoGoCard,
+  WeatherCredit,
   CUBE_FLEX,
   WIDE_FLEX,
   InfoModal,
@@ -31,6 +37,7 @@ import {
   DocumentsModal,
 } from "./src/components";
 import { ConsentDialog } from "./src/components/ads";
+import { NoticeCard } from "./src/components/ui/NoticeCard";
 import {
   conditionCodeToLabel,
   conditionCodeToIcon,
@@ -91,7 +98,12 @@ function AppWithOnboarding() {
     );
   }
   if (isOnboardingActive) {
-    return <OnboardingScreen />;
+    // Without the provider the screen sometimes starts under the status bar.
+    return (
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <OnboardingScreen />
+      </SafeAreaProvider>
+    );
   }
   return <AppContent />;
 }
@@ -149,6 +161,7 @@ function AppContent() {
     coords,
     placeName,
     devicePlaceName,
+    unavailable: locationUnavailable,
     loading: locationLoading,
     foregroundPermissionResolved,
     setPickedLocation,
@@ -160,6 +173,7 @@ function AppContent() {
     netInfo.isConnected === false || netInfo.isInternetReachable === false;
   const {
     data: weather,
+    failed: weatherFailed,
     loading: weatherLoading,
     lastUpdated: weatherLastUpdated,
     isStale: weatherIsStale,
@@ -260,7 +274,8 @@ function AppContent() {
   const handlePullToRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      if (!isPro && revenueCatAvailable) {
+      // Refreshing is part of Pro, but the first conditions are not.
+      if (weather && !isPro && revenueCatAvailable) {
         await showPaywall();
       } else {
         await refetchWeather();
@@ -268,7 +283,7 @@ function AppContent() {
     } finally {
       setRefreshing(false);
     }
-  }, [isPro, revenueCatAvailable, showPaywall, refetchWeather]);
+  }, [weather, isPro, revenueCatAvailable, showPaywall, refetchWeather]);
 
   const heroMinMax = useMemo(() => {
     if (!weather?.hourly?.length)
@@ -451,9 +466,10 @@ function AppContent() {
     t,
   ]);
 
+  const noLocation = locationUnavailable && !coords;
   const loading = locationLoading || weatherLoading;
-  const isInitialLoading = loading && !weather;
-  const showHeaderRow = Boolean(coords) || isInitialLoading;
+  const isInitialLoading = loading && !weather && !noLocation;
+  const showHeaderRow = Boolean(coords) || isInitialLoading || noLocation;
   const showConditionsLayout = Boolean(weather) || isInitialLoading;
 
   const showOfflineBanner = isOffline && Boolean(weather);
@@ -476,6 +492,7 @@ function AppContent() {
               className="flex-1"
               contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
               showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
               refreshControl={
                 <RefreshControl
                   refreshing={refreshing}
@@ -513,9 +530,10 @@ function AppContent() {
                   <Pressable
                     onPress={() => {
                       if (isInitialLoading) return;
-                      if (!isPro && revenueCatAvailable) {
+                      // Free as long as the phone gives no location: there is no other way in.
+                      if (!isPro && revenueCatAvailable && !locationUnavailable) {
                         showPaywall();
-                      } else if (isPro || !revenueCatAvailable) {
+                      } else {
                         setLocationPickerVisible(true);
                       }
                     }}
@@ -526,7 +544,11 @@ function AppContent() {
                       className="text-slate-400 text-sm flex-1"
                       numberOfLines={1}
                     >
-                      {coords ? (placeName ?? t("home.findingArea")) : ""}
+                      {coords
+                        ? (placeName ?? t("home.findingArea"))
+                        : noLocation
+                          ? t("location.choose")
+                          : ""}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -566,6 +588,34 @@ function AppContent() {
                 }}
                 currentPlaceName={devicePlaceName}
               />
+              {noLocation && (
+                <NoticeCard
+                  icon="location-outline"
+                  title={t("home.noLocation")}
+                  text={t("home.noLocationHint")}
+                  actions={[
+                    {
+                      label: t("home.openSettings"),
+                      onPress: () => {
+                        Linking.openSettings().catch(() => undefined);
+                      },
+                    },
+                    {
+                      label: t("location.choose"),
+                      onPress: () => setLocationPickerVisible(true),
+                    },
+                  ]}
+                />
+              )}
+              {weatherFailed && !weather && (
+                <NoticeCard
+                  icon="cloud-offline-outline"
+                  title={t("home.loadFailed")}
+                  actions={[
+                    { label: t("home.tryAgain"), onPress: () => refetchWeather() },
+                  ]}
+                />
+              )}
               {showConditionsLayout && (
                 <View
                   className="flex-row gap-2 mb-4"
@@ -679,18 +729,7 @@ function AppContent() {
                   />
                 </View>
               )}
-              <View className="mt-8 pt-4 border-t border-border flex-row items-center justify-center gap-1.5">
-                <Text className="text-slate-500 text-xs font-bold">
-                  {t("home.poweredBy")}
-                </Text>
-                <View className="px-2">
-                  <Ionicons name="logo-apple" size={14} color="#94a3b8" />
-                </View>
-                {/* Apple's trademark: shown next to its logo and never translated. */}
-                <Text className="text-slate-500 text-xs font-bold">
-                  Weather
-                </Text>
-              </View>
+              <WeatherCredit />
             </ScrollView>
             {AdBannerComponent && (
               <AdBannerComponent

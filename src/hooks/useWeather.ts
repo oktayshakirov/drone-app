@@ -47,7 +47,8 @@ export function useWeather(
   isOffline: boolean = false,
 ): {
   data: WeatherData | null;
-  error: string | null;
+  /** True when the last request failed and nothing is saved that could be shown instead. */
+  failed: boolean;
   loading: boolean;
   /** Timestamp (ms) of the data currently shown, or null when none is available. */
   lastUpdated: number | null;
@@ -56,7 +57,7 @@ export function useWeather(
   refetch: () => Promise<void>;
 } {
   const [data, setData] = useState<WeatherData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [isStale, setIsStale] = useState(false);
@@ -64,7 +65,7 @@ export function useWeather(
   const load = useCallback(async (): Promise<void> => {
     if (latitude == null || longitude == null) {
       setData(null);
-      setError(null);
+      setFailed(false);
       setLoading(true);
       setLastUpdated(null);
       setIsStale(false);
@@ -74,7 +75,7 @@ export function useWeather(
 
     if (env?.weatherDisabled) {
       setData(null);
-      setError(null);
+      setFailed(false);
       setLoading(true);
       setLastUpdated(null);
       setIsStale(false);
@@ -90,13 +91,13 @@ export function useWeather(
         setData(cache.payload.data);
         setLastUpdated(cache.payload.timestamp);
         setIsStale(cache.age > CACHE_TTL_MS);
-        setError(null);
+        setFailed(false);
         setLoading(false);
       } else {
         setData(null);
         setLastUpdated(null);
         setIsStale(false);
-        setError(null);
+        setFailed(false);
         setLoading(true);
       }
       return;
@@ -107,14 +108,14 @@ export function useWeather(
       setData(cache.payload.data);
       setLastUpdated(cache.payload.timestamp);
       setIsStale(false);
-      setError(null);
+      setFailed(false);
       setLoading(false);
       return;
     }
 
     if (!env?.proxyBaseUrl?.trim()) {
       setData(null);
-      setError(null);
+      setFailed(false);
       setLoading(true);
       setLastUpdated(null);
       setIsStale(false);
@@ -124,7 +125,7 @@ export function useWeather(
     // Keep any existing data on screen while refreshing; skeletons are shown
     // by the consumer only when there is no data yet.
     setLoading(true);
-    setError(null);
+    setFailed(false);
 
     try {
       const weather = await fetchWeather(latitude, longitude, env);
@@ -154,12 +155,12 @@ export function useWeather(
         setLoading(false);
         return;
       }
-      // Nothing cached: keep skeleton visible.
+      // Nothing cached: the screen says so and offers to try again.
       setData(null);
       setLastUpdated(null);
       setIsStale(false);
-      setError(null);
-      setLoading(true);
+      setFailed(true);
+      setLoading(false);
     }
   }, [latitude, longitude, env, isOffline]);
 
@@ -169,7 +170,7 @@ export function useWeather(
 
   return {
     data,
-    error,
+    failed,
     loading,
     lastUpdated,
     isStale,

@@ -23,6 +23,13 @@ export const it: Texts = {
     "Le condizioni mostrate sono state salvate {age}. Trascina verso il basso per aggiornare.",
   "home.findingArea": "Ricerca della tua posizione...",
   "home.poweredBy": "Dati forniti da",
+  "home.dataSources": "Altre fonti di dati",
+  "home.noLocation": "Nessuna posizione",
+  "home.noLocationHint":
+    "DronePal ha bisogno di un luogo per mostrare il meteo. Consenti l'accesso alla posizione nelle impostazioni o scegli tu un luogo.",
+  "home.openSettings": "Apri impostazioni",
+  "home.loadFailed": "Non è stato possibile caricare il meteo.",
+  "home.tryAgain": "Riprova",
   "home.conditions": "Condizioni",
   "home.min": "Min {temp}",
   "home.max": "Max {temp}",

@@ -22,6 +22,13 @@ export const ptBR: Texts = {
   "home.stale": "As condições mostradas foram salvas {age}. Puxe para baixo para atualizar.",
   "home.findingArea": "Buscando sua localização...",
   "home.poweredBy": "Dados de",
+  "home.dataSources": "Outras fontes de dados",
+  "home.noLocation": "Sem localização",
+  "home.noLocationHint":
+    "O DronePal precisa de um local para mostrar o clima. Permita o acesso à localização nos ajustes ou escolha um local.",
+  "home.openSettings": "Abrir ajustes",
+  "home.loadFailed": "Não foi possível carregar o clima.",
+  "home.tryAgain": "Tentar de novo",
   "home.conditions": "Condições",
   "home.min": "Mín. {temp}",
   "home.max": "Máx. {temp}",

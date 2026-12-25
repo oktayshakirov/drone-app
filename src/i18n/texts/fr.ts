@@ -24,6 +24,13 @@ export const fr: Texts = {
     "Les conditions affichées ont été enregistrées {age}. Tirez vers le bas pour actualiser.",
   "home.findingArea": "Recherche de votre position...",
   "home.poweredBy": "Données fournies par",
+  "home.dataSources": "Autres sources de données",
+  "home.noLocation": "Aucune position",
+  "home.noLocationHint":
+    "DronePal a besoin d'un lieu pour afficher la météo. Autorisez l'accès à votre position dans les réglages ou choisissez un lieu vous-même.",
+  "home.openSettings": "Ouvrir les réglages",
+  "home.loadFailed": "La météo n'a pas pu être chargée.",
+  "home.tryAgain": "Réessayer",
   "home.conditions": "Conditions",
   "home.min": "Min {temp}",
   "home.max": "Max {temp}",
