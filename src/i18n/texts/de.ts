@@ -281,8 +281,8 @@ export const de: Texts = {
 
   "documents.title": "Dokumente",
   "documents.intro": "Halte wichtige Dokumente für Flüge und Kontrollen griffbereit.",
-  "documents.droneRegistration": "Drohnen-Registrierung",
-  "documents.pilotRegistration": "Betreiber-Registrierung",
+  "documents.droneRegistration": "Registrierung der Drohne",
+  "documents.pilotRegistration": "Registrierung als Betreiber",
   "documents.insurance": "Versicherung",
   "documents.untitled": "Dokument ohne Titel",
   "documents.review": "Details ansehen",
