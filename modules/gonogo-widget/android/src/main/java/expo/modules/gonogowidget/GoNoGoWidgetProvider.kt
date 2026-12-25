@@ -5,12 +5,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Color
 import android.widget.RemoteViews
 
 /**
- * 2x2 home screen widget mirroring the in-app Go/No-Go card:
- * status icon + label on the status-tinted card background.
+ * 2x2 home screen widget mirroring the in-app Go/No-Go card and the iOS widget:
+ * status icon + label on the status-tinted card background, or a lock for free users.
  * Tapping the widget opens the app.
  */
 class GoNoGoWidgetProvider : AppWidgetProvider() {
@@ -55,31 +54,8 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
       val label = prefs.getString(KEY_LABEL, null)
       val isPro = prefs.getBoolean(KEY_IS_PRO, false)
 
-      val views = RemoteViews(context.packageName, R.layout.widget_go_nogo)
-
-      // The widget is a Pro feature; free users see an upgrade placeholder.
-      val (background, icon, color, fallbackLabelRes) = if (!isPro) {
-        WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, R.string.gonogo_widget_upgrade)
-      } else when (status) {
-        "green" -> WidgetStyle(R.drawable.widget_bg_green, R.drawable.ic_widget_check, COLOR_GREEN, R.string.gonogo_widget_go)
-        "yellow" -> WidgetStyle(R.drawable.widget_bg_yellow, R.drawable.ic_widget_warning, COLOR_YELLOW, R.string.gonogo_widget_caution)
-        "red" -> WidgetStyle(R.drawable.widget_bg_red, R.drawable.ic_widget_close, COLOR_RED, R.string.gonogo_widget_no_go)
-        else -> WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, R.string.gonogo_widget_open_app)
-      }
-
-      val fallbackLabel = context.getString(fallbackLabelRes)
-
-      views.setInt(R.id.widget_root, "setBackgroundResource", background)
-      views.setImageViewResource(R.id.widget_icon, icon)
-      views.setInt(R.id.widget_icon, "setColorFilter", color)
-      views.setTextViewText(R.id.widget_label, if (isPro) label ?: fallbackLabel else fallbackLabel)
-      views.setTextColor(R.id.widget_label, color)
-      // "Upgrade to Pro" is longer than the status labels; shrink it to fit.
-      views.setTextViewTextSize(
-        R.id.widget_label,
-        android.util.TypedValue.COMPLEX_UNIT_SP,
-        if (isPro) 18f else 13f,
-      )
+      // The widget is a Pro feature; free users see a locked placeholder.
+      val views = if (isPro) statusViews(context, status, label) else lockedViews(context)
 
       // Tap anywhere on the widget opens the app.
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
@@ -93,6 +69,30 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
       }
 
       manager.updateAppWidget(widgetId, views)
+    }
+
+    /** Texts are set here: in the layout they would follow the phone's language, not the app's. */
+    private fun lockedViews(context: Context): RemoteViews =
+      RemoteViews(context.packageName, R.layout.widget_go_nogo_locked).apply {
+        setTextViewText(R.id.widget_locked_title, context.getString(R.string.gonogo_widget_pro_feature))
+        setTextViewText(R.id.widget_locked_hint, context.getString(R.string.gonogo_widget_upgrade))
+      }
+
+    private fun statusViews(context: Context, status: String?, label: String?): RemoteViews {
+      val (background, icon, color, fallbackLabelRes) = when (status) {
+        "green" -> WidgetStyle(R.drawable.widget_bg_green, R.drawable.ic_widget_check, COLOR_GREEN, R.string.gonogo_widget_go)
+        "yellow" -> WidgetStyle(R.drawable.widget_bg_yellow, R.drawable.ic_widget_warning, COLOR_YELLOW, R.string.gonogo_widget_caution)
+        "red" -> WidgetStyle(R.drawable.widget_bg_red, R.drawable.ic_widget_close, COLOR_RED, R.string.gonogo_widget_no_go)
+        else -> WidgetStyle(R.drawable.widget_bg_neutral, R.drawable.ic_widget_drone, COLOR_NEUTRAL, R.string.gonogo_widget_open_app)
+      }
+
+      return RemoteViews(context.packageName, R.layout.widget_go_nogo).apply {
+        setInt(R.id.widget_root, "setBackgroundResource", background)
+        setImageViewResource(R.id.widget_icon, icon)
+        setInt(R.id.widget_icon, "setColorFilter", color)
+        setTextViewText(R.id.widget_label, label?.takeIf { it.isNotEmpty() } ?: context.getString(fallbackLabelRes))
+        setTextColor(R.id.widget_label, color)
+      }
     }
   }
 

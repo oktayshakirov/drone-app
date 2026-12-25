@@ -306,7 +306,7 @@ function AppContent() {
   }, [weather, settings.droneWeightClass]);
 
   // Keep the home screen widget in sync with the in-app Go/No-Go card.
-  // The widget is Pro-only; free users see an "Upgrade to Pro" placeholder.
+  // The widget is Pro-only; free users see a locked placeholder.
   useEffect(() => {
     if (!weather) return;
     updateGoNoGoWidget(safetyStatus, t(STATUS_LABELS[safetyStatus]), isPro);

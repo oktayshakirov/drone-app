@@ -91,11 +91,14 @@ function NoFlyZoneMapViewInner({
    */
   const setId = useMemo(() => ++lastSetId, [airports]);
 
-  /** Briefly allow marker view bitmap updates after new data (pairs with epoch remount). */
-  const [airportMarkerTracksView, setAirportMarkerTracksView] = useState(true);
+  /**
+   * Android draws a marker from a picture of its view. Taken too early, the picture is empty and
+   * the marker stays invisible, so the pictures are refreshed for a moment after new data.
+   */
+  const [markersTrackView, setMarkersTrackView] = useState(true);
   useEffect(() => {
-    setAirportMarkerTracksView(true);
-    const t = setTimeout(() => setAirportMarkerTracksView(false), 750);
+    setMarkersTrackView(true);
+    const t = setTimeout(() => setMarkersTrackView(false), 750);
     return () => clearTimeout(t);
   }, [airports]);
 
@@ -121,7 +124,7 @@ function NoFlyZoneMapViewInner({
           coordinate={{ latitude, longitude }}
           title={t("map.currentLocation")}
           anchor={{ x: 0.5, y: 0.5 }}
-          tracksViewChanges={false}
+          tracksViewChanges={markersTrackView}
         >
           <View style={styles.currentLocationMarker}>
             <Ionicons name="locate" size={24} color="#fff" />
@@ -168,7 +171,7 @@ function NoFlyZoneMapViewInner({
                 airport.name ? getAirportTypeLabel(airport.type) : undefined
               }
               anchor={{ x: 0.5, y: 0.5 }}
-              tracksViewChanges={airportMarkerTracksView}
+              tracksViewChanges={markersTrackView}
             >
               <View
                 style={[styles.airportMarker, { backgroundColor: color }]}

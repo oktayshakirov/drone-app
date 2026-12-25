@@ -11,8 +11,8 @@ const nativeModule =
 /**
  * Push the current Go/No-Go status to the home screen widget
  * (iOS App Group + WidgetKit reload / Android SharedPreferences + AppWidget update).
- * The widget is a Pro feature: when `isPro` is false the widget shows an
- * "Upgrade to Pro" placeholder instead of the status.
+ * The widget is a Pro feature: when `isPro` is false the widget shows a lock
+ * instead of the status.
  * No-op when the native module isn't available (e.g. Expo Go).
  */
 export function updateGoNoGoWidget(

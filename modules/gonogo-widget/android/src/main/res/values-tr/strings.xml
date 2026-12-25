@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="gonogo_widget_label">Uçmalı mı?</string>
-  <string name="gonogo_widget_description">Şu anki uçuş koşulları tek bakışta.</string>
-  <string name="gonogo_widget_go">Uç</string>
+  <string name="gonogo_widget_label">Uçuş durumu</string>
+  <string name="gonogo_widget_description">Şu anki uçuş koşullarını tek bakışta gör.</string>
+  <string name="gonogo_widget_go">Uçabilirsin</string>
   <string name="gonogo_widget_caution">Dikkat</string>
   <string name="gonogo_widget_no_go">Uçma</string>
   <string name="gonogo_widget_open_app">Uygulamayı aç</string>
-  <string name="gonogo_widget_upgrade">Pro\'ya geç</string>
+  <string name="gonogo_widget_pro_feature">Pro özelliği</string>
+  <string name="gonogo_widget_upgrade">DronePal\'da Pro\'ya geç</string>
 </resources>

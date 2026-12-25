@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="gonogo_widget_label">Latać czy nie?</string>
-  <string name="gonogo_widget_description">Aktualne warunki lotu w jednym spojrzeniu.</string>
-  <string name="gonogo_widget_go">Lataj</string>
+  <string name="gonogo_widget_description">Sprawdź od razu, czy warunki pozwalają na lot.</string>
+  <string name="gonogo_widget_go">Możesz latać</string>
   <string name="gonogo_widget_caution">Ostrożnie</string>
   <string name="gonogo_widget_no_go">Nie lataj</string>
   <string name="gonogo_widget_open_app">Otwórz aplikację</string>
-  <string name="gonogo_widget_upgrade">Przejdź na Pro</string>
+  <string name="gonogo_widget_pro_feature">Funkcja Pro</string>
+  <string name="gonogo_widget_upgrade">Przejdź na Pro w aplikacji DronePal</string>
 </resources>

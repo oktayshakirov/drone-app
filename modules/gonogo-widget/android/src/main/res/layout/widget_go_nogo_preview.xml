@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_green"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="10dp">
+
+  <ImageView
+    android:id="@+id/widget_icon"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ic_widget_check"
+    android:tint="#22C55E" />
+
+  <TextView
+    android:id="@+id/widget_label"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:layout_marginTop="4dp"
+    android:autoSizeMaxTextSize="18sp"
+    android:autoSizeMinTextSize="11sp"
+    android:autoSizeTextType="uniform"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:text="@string/gonogo_widget_go"
+    android:textColor="#22C55E"
+    android:textSize="18sp"
+    android:textStyle="bold" />
+</LinearLayout>

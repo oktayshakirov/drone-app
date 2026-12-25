@@ -6,5 +6,6 @@
   <string name="gonogo_widget_caution">Prudence</string>
   <string name="gonogo_widget_no_go">No-go</string>
   <string name="gonogo_widget_open_app">Ouvrir l\'app</string>
-  <string name="gonogo_widget_upgrade">Passer à Pro</string>
+  <string name="gonogo_widget_pro_feature">Fonction Pro</string>
+  <string name="gonogo_widget_upgrade">Passez à Pro dans DronePal</string>
 </resources>

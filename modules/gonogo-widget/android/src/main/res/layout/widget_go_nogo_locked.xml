@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown to free users: the widget is a Pro feature. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_neutral"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="8dp">
+
+  <ImageView
+    android:layout_width="30dp"
+    android:layout_height="30dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ic_widget_lock"
+    android:tint="#94A3B8" />
+
+  <TextView
+    android:id="@+id/widget_locked_title"
+    android:layout_width="match_parent"
+    android:layout_height="22dp"
+    android:layout_marginTop="4dp"
+    android:autoSizeMaxTextSize="14sp"
+    android:autoSizeMinTextSize="10sp"
+    android:autoSizeTextType="uniform"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:textColor="#FFFFFF"
+    android:textSize="14sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/widget_locked_hint"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="2"
+    android:textColor="#94A3B8"
+    android:textSize="11sp" />
+</LinearLayout>
