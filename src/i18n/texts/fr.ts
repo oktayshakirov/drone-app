@@ -290,7 +290,7 @@ export const fr: Texts = {
   "documents.review": "Voir les détails",
   "documents.addDetails": "Ajouter des détails",
   "documents.add": "Ajouter un document",
-  "documents.addHint": "Créer un document personnalisé",
+  "documents.addHint": "Un autre document",
   "documents.loading": "Chargement des documents...",
   "documents.fieldTitle": "Titre",
   "documents.titlePlaceholder": "Titre du document",

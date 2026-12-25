@@ -284,7 +284,7 @@ export const ptBR: Texts = {
   "documents.review": "Ver detalhes",
   "documents.addDetails": "Adicionar detalhes",
   "documents.add": "Adicionar documento",
-  "documents.addHint": "Crie um documento personalizado",
+  "documents.addHint": "Outro documento",
   "documents.loading": "Carregando documentos...",
   "documents.fieldTitle": "Título",
   "documents.titlePlaceholder": "Título do documento",

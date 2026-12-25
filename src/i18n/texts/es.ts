@@ -286,7 +286,7 @@ export const es: Texts = {
   "documents.review": "Ver detalles",
   "documents.addDetails": "Añadir detalles",
   "documents.add": "Añadir documento",
-  "documents.addHint": "Crea un documento personalizado",
+  "documents.addHint": "Otro documento",
   "documents.loading": "Cargando documentos...",
   "documents.fieldTitle": "Título",
   "documents.titlePlaceholder": "Título del documento",

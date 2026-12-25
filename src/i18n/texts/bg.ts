@@ -285,7 +285,7 @@ export const bg: Texts = {
   "documents.review": "Виж подробности",
   "documents.addDetails": "Добави подробности",
   "documents.add": "Добави документ",
-  "documents.addHint": "Създай свой документ",
+  "documents.addHint": "Друг документ",
   "documents.loading": "Документите се зареждат...",
   "documents.fieldTitle": "Заглавие",
   "documents.titlePlaceholder": "Заглавие на документа",
