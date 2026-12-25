@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Path, Circle } from "react-native-svg";
 import { LoadingBox } from "./LoadingBox";
+import { tileLabelStyle } from "./tileLabel";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
 import { caps } from "../../i18n";
 import { useT } from "../../i18n/useT";
@@ -96,14 +97,24 @@ export function SunshineCurveCard({
       <View className="flex-1 min-w-0">
         <View className="flex-row items-center gap-1.5">
           <Ionicons name="sunny-outline" size={s.iconSize} color={ICON_COLOR} />
-          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>{caps(t("grid.sunrise"))}</Text>
+          <Text
+            className={size === "large" ? "section-label text-base" : "section-label text-xs"}
+            style={size === "large" ? undefined : tileLabelStyle(t("grid.sunrise"), 7)}
+          >
+            {caps(t("grid.sunrise"))}
+          </Text>
         </View>
         <Text className={size === "large" ? "text-white font-semibold text-lg mt-0.5" : "text-white font-semibold text-base mt-0.5"}>
           {sunriseStr}
         </Text>
         <View className="flex-row items-center gap-1.5 mt-1">
           <Ionicons name="sunny-outline" size={s.iconSize} color={ICON_COLOR} />
-          <Text className={size === "large" ? "section-label text-base" : "section-label text-xs"}>{caps(t("grid.sunset"))}</Text>
+          <Text
+            className={size === "large" ? "section-label text-base" : "section-label text-xs"}
+            style={size === "large" ? undefined : tileLabelStyle(t("grid.sunset"), 7)}
+          >
+            {caps(t("grid.sunset"))}
+          </Text>
         </View>
         <Text className={size === "large" ? "text-white font-semibold text-lg mt-0.5" : "text-white font-semibold text-base mt-0.5"}>
           {sunsetStr}

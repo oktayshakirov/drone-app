@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { getConditionIcon } from "../../constants/conditionIcons";
 import { StatusIndicatorDot } from "./StatusIndicatorDot";
 import { LoadingBox } from "./LoadingBox";
+import { tileLabelStyle } from "./tileLabel";
 import type { ConditionBoxShape } from "./types";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
 import { caps } from "../../i18n";
@@ -110,8 +111,11 @@ export function ConditionBox({
           </View>
           <Text
             className={
-              isLarge ? "section-label text-sm" : "section-label text-xs"
+              isLarge
+                ? "section-label text-sm text-center"
+                : "section-label text-xs text-center"
             }
+            style={isLarge ? undefined : tileLabelStyle(title, 10)}
           >
             {caps(title)}
           </Text>

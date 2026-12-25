@@ -1,8 +1,8 @@
 /* The questions iOS asks before the app may use something. */
-NSCameraUsageDescription = "Zezwól DronePal na użycie aparatu, aby sfotografować dokumenty lotnicze.";
-NSLocationWhenInUseUsageDescription = "DronePal używa Twojej lokalizacji, aby pobrać pogodę dla miejsca lotu.";
-NSLocationAlwaysAndWhenInUseUsageDescription = "DronePal używa Twojej lokalizacji, aby pobrać pogodę dla miejsca lotu.";
-NSLocationAlwaysUsageDescription = "DronePal używa Twojej lokalizacji, aby pobrać pogodę dla miejsca lotu.";
-NSPhotoLibraryAddUsageDescription = "DronePal może zapisywać zdjęcia dokumentów w Twojej bibliotece zdjęć.";
-NSPhotoLibraryUsageDescription = "Zezwól DronePal na dostęp do zdjęć, aby dołączać dokumenty lotnicze.";
-NSUserTrackingUsageDescription = "Dzięki temu możemy pokazywać trafniejsze reklamy, a Ty wspierasz DronePal.";
+NSCameraUsageDescription = "Zezwól aplikacji DronePal na użycie aparatu, aby robić zdjęcia dokumentów potrzebnych do lotów.";
+NSLocationWhenInUseUsageDescription = "DronePal używa Twojej lokalizacji, aby pokazać pogodę w miejscu lotu.";
+NSLocationAlwaysAndWhenInUseUsageDescription = "DronePal używa Twojej lokalizacji, aby pokazać pogodę w miejscu lotu.";
+NSLocationAlwaysUsageDescription = "DronePal używa Twojej lokalizacji, aby pokazać pogodę w miejscu lotu.";
+NSPhotoLibraryAddUsageDescription = "Aplikacja DronePal może zapisywać zdjęcia dokumentów w Twojej bibliotece zdjęć.";
+NSPhotoLibraryUsageDescription = "Zezwól aplikacji DronePal na dostęp do zdjęć, aby dodawać zdjęcia dokumentów.";
+NSUserTrackingUsageDescription = "Jeśli wyrazisz zgodę, pokażemy Ci trafniejsze reklamy, a Ty wesprzesz DronePal.";

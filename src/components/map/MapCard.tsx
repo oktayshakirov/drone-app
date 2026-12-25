@@ -9,6 +9,7 @@ import {
 import MapView from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { LoadingBox } from "../conditions/LoadingBox";
+import { tileLabelStyle } from "../conditions/tileLabel";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "../conditions/types";
 import { caps } from "../../i18n";
 import { useT } from "../../i18n/useT";
@@ -82,7 +83,12 @@ export function MapCard({
             )}
           </View>
           <View className="flex-1 min-w-0">
-            <Text className="section-label text-xs">{caps(t("grid.noFlyZone"))}</Text>
+            <Text
+              className="section-label text-xs"
+              style={tileLabelStyle(t("grid.noFlyZone"), 10)}
+            >
+              {caps(t("grid.noFlyZone"))}
+            </Text>
             <Text className="text-white font-semibold mt-0.5 text-lg">
               {t("grid.viewMap")}
             </Text>

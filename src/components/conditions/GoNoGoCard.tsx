@@ -49,6 +49,7 @@ export interface GoNoGoCardProps {
 export function GoNoGoCard({ status, onPress, size = "default", isLoading = false }: GoNoGoCardProps) {
   const t = useT();
   const config = STATUS_CONFIG[status];
+  const label = t(config.label);
   const minHeight = size === "large" ? BOX_HEIGHT_TABLET : BOX_HEIGHT;
   const content = (
     <View
@@ -62,10 +63,12 @@ export function GoNoGoCard({ status, onPress, size = "default", isLoading = fals
           color={config.iconColor}
         />
         <Text
-          className={`font-bold mt-1 ${config.text} ${size === "large" ? "text-lg" : "text-base"}`}
-          numberOfLines={1}
+          className={`font-bold mt-1 text-center ${config.text} ${
+            size === "large" ? "text-lg" : label.length > 11 ? "text-sm leading-[15px]" : "text-base"
+          }`}
+          numberOfLines={2}
         >
-          {t(config.label)}
+          {label}
         </Text>
       </View>
       {isLoading && <LoadingBox />}

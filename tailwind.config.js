@@ -16,6 +16,17 @@ module.exports = {
         "caution-yellow": "#eab308",
         "danger-red": "#ef4444",
       },
+      // NativeWind counts 14 points per rem, which gives half-point line heights.
+      // iOS can round those down and then drops the last line of a paragraph.
+      fontSize: {
+        sm: ["0.875rem", { lineHeight: "18px" }],
+        lg: ["1.125rem", { lineHeight: "25px" }],
+        xl: ["1.25rem", { lineHeight: "25px" }],
+      },
+      lineHeight: {
+        5: "18px",
+        7: "25px",
+      },
     },
   },
   plugins: [],

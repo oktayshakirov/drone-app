@@ -170,7 +170,7 @@ test("weather names and icons exist for every condition Apple documents", () => 
   for (const code of documented) assert.ok(`weather.${code}` in TEXTS.en, code);
   assert.equal(conditionCodeToIcon("HeavySnow"), "snow");
   setLanguage("pl");
-  assert.equal(conditionCodeToLabel("HeavySnow"), "Intensywny śnieg");
+  assert.equal(conditionCodeToLabel("HeavySnow"), "Silne opady śniegu");
   assert.equal(conditionCodeToLabel("SomethingNew"), "Something new");
 });
 

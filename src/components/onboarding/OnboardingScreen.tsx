@@ -369,6 +369,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#f1f5f9",
     marginBottom: 2,
+    textAlign: "center",
   },
   statusSublabel: {
     fontSize: 12,
