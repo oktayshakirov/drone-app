@@ -82,18 +82,6 @@ export function airportTypeToLegendKey(type: AirportType): MapAirportLegendKey {
   }
 }
 
-export function defaultAirportLegendVisibility(): Record<
-  MapAirportLegendKey,
-  boolean
-> {
-  return {
-    big: true,
-    small: true,
-    heliport: true,
-    seaplane: true,
-  };
-}
-
 /** Display label (map callout, etc.). Large + medium share "Big Airport". */
 export function getAirportTypeLabel(type: AirportType): string {
   return t(`map.type.${airportTypeToLegendKey(type)}`);

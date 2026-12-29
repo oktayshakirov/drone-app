@@ -3,13 +3,14 @@
  * Use only on iOS/Android (native modules); no-op on web.
  * Follows RevenueCat quickstart: https://www.revenuecat.com/docs/getting-started/quickstart
  */
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 import Purchases, {
   PURCHASES_ERROR_CODE,
   type CustomerInfo,
 } from "react-native-purchases";
 import { ENTITLEMENT_PRO } from "../constants/revenueCat";
 import { getRevenueCatApiKey } from "../utils/revenueCatEnv";
+import { t } from "../i18n";
 
 let isConfigured = false;
 
@@ -93,6 +94,48 @@ export async function getCustomerInfo(): Promise<{
       },
     };
   }
+}
+
+/** How long a tap may wait for the offer before the person is told that it can't be loaded. */
+const OFFER_TIMEOUT_MS = 6000;
+
+async function isOfferLoaded(): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // Usually answered from memory: RevenueCat loads the offer when the app starts.
+    const offerings = await Promise.race([
+      Purchases.getOfferings(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), OFFER_TIMEOUT_MS);
+      }),
+    ]);
+    return offerings?.current != null;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function canPay(): Promise<boolean> {
+  if (Platform.OS !== "android") return true;
+  try {
+    return await Purchases.canMakePayments();
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * On Android the buy page answers every problem with an error that can't be closed: no network, no Google
+ * account, a child's account. So it only opens when it has something to show; otherwise the person is
+ * told why nothing opens.
+ */
+export async function canOpenPaywall(): Promise<boolean> {
+  if (await isOfferLoaded()) return true;
+  const body = (await canPay()) ? "settings.offerNotLoaded" : "settings.noPurchasesBody";
+  Alert.alert(t("settings.noPurchasesTitle"), t(body));
+  return false;
 }
 
 /** Restore previous purchases. */

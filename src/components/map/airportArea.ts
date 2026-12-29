@@ -4,6 +4,7 @@ import {
   type Airport,
   type Box,
 } from "../../utils/airports";
+import { placesInBox, type Place } from "../../utils/places";
 import {
   getAirportCircleRadiusM,
   getAirportTypeOverlapPriority,
@@ -98,4 +99,32 @@ export function pickAirportsToDraw(
     if (!covered) picked.push(airport);
   }
   return picked;
+}
+
+/** More outlines than this at once make the map slow. */
+export const MAX_MAP_RENDERED_PLACES = 250;
+/** The same for the points of their outlines, which add up when zoomed far out. */
+export const MAX_MAP_OUTLINE_POINTS = 12_000;
+/** Smaller than this share of the area, a place is only a dot on the map. */
+const SMALLEST_SHARE = 1 / 150;
+/** In an area this small, even a single building is worth drawing. */
+const SHOW_ALL_BELOW_DEGREES = 1;
+
+/** The places to draw: few and rare ones first, then the biggest. */
+export function pickPlacesToDraw(
+  area: AirportArea,
+  isShown: (place: Place) => boolean = () => true,
+  max = MAX_MAP_RENDERED_PLACES,
+): Place[] {
+  const { box, onlyBig } = area;
+  const height = box.north - box.south;
+  const smallest = height > SHOW_ALL_BELOW_DEGREES ? height * SMALLEST_SHARE : 0;
+  const extent = (p: Place) => Math.max(p.box.north - p.box.south, p.box.east - p.box.west);
+  const rank = (p: Place) => (p.kind === "nuclear" ? 2 : p.kind === "prison" ? 1 : 0);
+  let points = 0;
+  return placesInBox(box, onlyBig)
+    .filter((place) => isShown(place) && (rank(place) > 0 || extent(place) >= smallest))
+    .sort((a, b) => rank(b) - rank(a) || extent(b) - extent(a))
+    .slice(0, max)
+    .filter((place) => (points += place.outline.length) <= MAX_MAP_OUTLINE_POINTS);
 }

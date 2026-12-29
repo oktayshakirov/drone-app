@@ -11,8 +11,7 @@ import {
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useT } from "../../i18n/useT";
-
-const TRACKING_CONSENT_KEY = "trackingConsent";
+import { TRACKING_CONSENT_KEY } from "./useAdConsent";
 
 const COLORS = {
   background: "#181818",

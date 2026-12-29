@@ -260,6 +260,9 @@ interface SettingsModalProps {
   setCompassEnabled: (enabled: boolean) => void;
   setDroneWeightClass: (id: WeightClassId) => void;
   setLanguage: (language: LanguageSetting) => void;
+  /** The answer to the ads question, null while it is open. */
+  personalAds?: boolean | null;
+  setPersonalAds?: (allowed: boolean) => void;
   showDevProToggle?: boolean;
   devProEnabled?: boolean;
   setDevProEnabled?: (enabled: boolean) => void;
@@ -282,6 +285,8 @@ export function SettingsModal({
   setCompassEnabled,
   setDroneWeightClass,
   setLanguage,
+  personalAds = null,
+  setPersonalAds,
   showDevProToggle = false,
   devProEnabled = false,
   setDevProEnabled,
@@ -324,11 +329,12 @@ export function SettingsModal({
       onRequestClose={onClose}
     >
       <SafeAreaProvider>
-        <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose}>
+        <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose} accessible={false}>
           <Pressable
             className="bg-card border-t border-border rounded-t-3xl max-h-[85%]"
             style={{ paddingBottom: insets.bottom }}
             onPress={(e) => e.stopPropagation()}
+            accessible={false}
           >
             {/* Handle bar */}
             <View className="w-12 h-1 bg-slate-600 rounded-full self-center mt-3 mb-1" />
@@ -344,6 +350,8 @@ export function SettingsModal({
               </Text>
               <Pressable
                 onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.done")}
                 className="p-2 -m-2 rounded-lg active:opacity-70"
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               >
@@ -455,6 +463,21 @@ export function SettingsModal({
                     onSelect={setCompassEnabled}
                     getKey={(id) => (id ? "on" : "off")}
                   />
+                  {/* On iPhone this is a switch in the phone's own settings. */}
+                  {Platform.OS === "android" &&
+                  !isPro &&
+                  personalAds != null &&
+                  setPersonalAds ? (
+                    <OptionList
+                      layout="horizontal"
+                      label={t("settings.personalAds")}
+                      iconName="megaphone-outline"
+                      options={onOffOptions}
+                      value={personalAds}
+                      onSelect={setPersonalAds}
+                      getKey={(id) => (id ? "on" : "off")}
+                    />
+                  ) : null}
                   <LanguagePicker
                     value={settings.language}
                     onSelect={setLanguage}

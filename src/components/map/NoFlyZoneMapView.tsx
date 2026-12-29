@@ -20,6 +20,8 @@ import {
   getAirportTypeLabel,
   AIRPORT_TYPE_MARKER_ICON,
 } from "../../constants/airportColors";
+import { PLACE_COLORS, PLACE_ICONS } from "../../constants/placeKinds";
+import { iconPoint, type Place } from "../../utils/places";
 import type { MapRegion } from "./airportArea";
 import { airportKey, circleToPolygonCoords } from "./mapUtils";
 import type { MapType } from "../../types/settings";
@@ -30,6 +32,8 @@ interface NoFlyZoneMapViewProps {
   longitude: number;
   /** Already reduced to the ones to draw, see pickAirportsToDraw. */
   airports: Airport[];
+  /** Already reduced to the ones to draw, see pickPlacesToDraw. */
+  places: Place[];
   mapRef: React.RefObject<React.ComponentRef<typeof MapView> | null>;
   initialRegion: MapRegion;
   onRegionChangeComplete: (region: MapRegion) => void;
@@ -49,6 +53,7 @@ function NoFlyZoneMapViewInner({
   latitude,
   longitude,
   airports,
+  places,
   mapRef,
   initialRegion,
   onRegionChangeComplete,
@@ -89,7 +94,7 @@ function NoFlyZoneMapViewInner({
    * markers/overlays until the user moves the map. Every new set of airports gets new keys,
    * so the native views remount with fresh geometry.
    */
-  const setId = useMemo(() => ++lastSetId, [airports]);
+  const setId = useMemo(() => ++lastSetId, [airports, places]);
 
   /**
    * Android draws a marker from a picture of its view. Taken too early, the picture is empty and
@@ -100,7 +105,7 @@ function NoFlyZoneMapViewInner({
     setMarkersTrackView(true);
     const t = setTimeout(() => setMarkersTrackView(false), 750);
     return () => clearTimeout(t);
-  }, [airports]);
+  }, [airports, places]);
 
   return (
     <View style={styles.wrapper}>
@@ -130,6 +135,57 @@ function NoFlyZoneMapViewInner({
             <Ionicons name="locate" size={24} color="#fff" />
           </View>
         </Marker>
+        {selectedPoint ? (
+          <Marker
+            key="tap"
+            coordinate={{
+              latitude: selectedPoint.latitude,
+              longitude: selectedPoint.longitude,
+            }}
+            accessibilityLabel={t("map.selectedPoint")}
+            // The tip of the pin, not its middle, marks the place.
+            anchor={{ x: 0.5, y: 0.92 }}
+            centerOffset={{ x: 0, y: -17 }}
+            tracksViewChanges
+            zIndex={1000}
+          >
+            {/* Not the map's own pin: on the iPhone that one disappears when its colour changes. */}
+            <View style={styles.tapMarker}>
+              <Ionicons name="location" size={40} color="#fff" style={styles.tapMarkerEdge} />
+              <Ionicons name="location" size={34} color={selectedPoint.color} />
+            </View>
+          </Marker>
+        ) : null}
+        {places
+          .filter((place) => place.outline.length > 2)
+          .map((place) => (
+            <Polygon
+              key={`a-${place.id}-${setId}`}
+              coordinates={place.outline}
+              holes={place.holes.length > 0 ? place.holes : undefined}
+              fillColor={`${PLACE_COLORS[place.kind]}40`}
+              strokeColor={PLACE_COLORS[place.kind]}
+              strokeWidth={2}
+            />
+          ))}
+        {places.map((place) => (
+          <Marker
+            key={`i-${place.id}-${setId}`}
+            coordinate={iconPoint(place)}
+            title={place.name || t(`map.type.${place.kind}`)}
+            description={place.name ? t(`map.type.${place.kind}`) : undefined}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={markersTrackView}
+          >
+            <View style={[styles.placeMarker, { borderColor: PLACE_COLORS[place.kind] }]}>
+              <MaterialCommunityIcons
+                name={PLACE_ICONS[place.kind]}
+                size={14}
+                color={PLACE_COLORS[place.kind]}
+              />
+            </View>
+          </Marker>
+        ))}
         {airportOverlays.map(
           ({
             airport,
@@ -195,19 +251,6 @@ function NoFlyZoneMapViewInner({
             </Marker>
           ),
         )}
-        {selectedPoint ? (
-          <Marker
-            key={`tap-${selectedPoint.latitude.toFixed(6)}-${selectedPoint.longitude.toFixed(6)}-${selectedPoint.color}`}
-            coordinate={{
-              latitude: selectedPoint.latitude,
-              longitude: selectedPoint.longitude,
-            }}
-            pinColor={selectedPoint.color}
-            title={t("map.selectedPoint")}
-            tracksViewChanges
-            zIndex={1000}
-          />
-        ) : null}
       </MapView>
     </View>
   );
@@ -228,6 +271,24 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: "#374151",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tapMarker: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tapMarkerEdge: {
+    position: "absolute",
+  },
+  placeMarker: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    backgroundColor: "#1e293b",
     alignItems: "center",
     justifyContent: "center",
   },

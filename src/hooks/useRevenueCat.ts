@@ -5,6 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Purchases, { type CustomerInfo } from "react-native-purchases";
 import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import {
+  canOpenPaywall,
   configureRevenueCat,
   getCustomerInfo,
   restorePurchases,
@@ -144,7 +145,7 @@ export function useRevenueCat(): UseRevenueCatResult {
   }, [paywallLanguage]);
 
   const showPaywall = useCallback(async () => {
-    if (!isAvailable) return;
+    if (!isAvailable || !(await canOpenPaywall())) return;
     await matchPaywallLanguage();
     try {
       await RevenueCatUI.presentPaywallIfNeeded({
@@ -159,7 +160,7 @@ export function useRevenueCat(): UseRevenueCatResult {
   }, [isAvailable, fetchCustomerInfo, matchPaywallLanguage]);
 
   const showPaywallIfNeeded = useCallback(async (): Promise<boolean> => {
-    if (!isAvailable) return false;
+    if (!isAvailable || !(await canOpenPaywall())) return false;
     await matchPaywallLanguage();
     try {
       const result = await RevenueCatUI.presentPaywallIfNeeded({

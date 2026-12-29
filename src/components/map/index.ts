@@ -7,13 +7,15 @@ export {
   areaFits,
   areaForRegion,
   pickAirportsToDraw,
+  pickPlacesToDraw,
 } from "./airportArea";
 export type { MapRegion } from "./airportArea";
 export {
   isValidMapCoordinate,
-  NOMINATIM_URL,
   SEARCH_DEBOUNCE_MS,
   DEFAULT_LATITUDE_DELTA,
   DEFAULT_LONGITUDE_DELTA,
 } from "./mapUtils";
 export type { SearchResult } from "./mapUtils";
+export { checkPoint } from "./zoneCheck";
+export type { MapLayer, ZoneCheck } from "./zoneCheck";

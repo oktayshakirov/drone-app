@@ -5,6 +5,9 @@
 
 const NOAA_KP_URL = "https://services.swpc.noaa.gov/json/planetary_k_index_1m.json";
 
+/** The weather waits for this answer, so it must not take long. */
+const TIMEOUT_MS = 6000;
+
 interface NoaaKpEntry {
   time_tag: string;
   kp_index: number;
@@ -17,8 +20,10 @@ interface NoaaKpEntry {
  * Uses the most recent entry in the NOAA 1-minute data.
  */
 export async function fetchCurrentKpIndex(): Promise<number | null> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(NOAA_KP_URL);
+    const res = await fetch(NOAA_KP_URL, { signal: abort.signal });
     if (!res.ok) return null;
     const data = (await res.json()) as NoaaKpEntry[];
     if (!Array.isArray(data) || data.length === 0) return null;
@@ -27,5 +32,7 @@ export async function fetchCurrentKpIndex(): Promise<number | null> {
     return typeof kp === "number" && kp >= 0 && kp <= 9 ? kp : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }

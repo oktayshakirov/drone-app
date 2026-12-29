@@ -31,14 +31,19 @@ export function useDocuments() {
   }, [load]);
 
   const saveDocument = useCallback(
-    async (document: Omit<PilotDocument, "createdAt" | "updatedAt">) => {
+    /** False when it could not be saved, so the form can stay open. */
+    async (
+      document: Omit<PilotDocument, "createdAt" | "updatedAt">,
+    ): Promise<boolean> => {
       setSaving(true);
       try {
         const updated = await upsertDocument(document);
         setDocuments(updated);
         setError(null);
+        return true;
       } catch {
         setError(t("documents.saveFailed"));
+        return false;
       } finally {
         setSaving(false);
       }

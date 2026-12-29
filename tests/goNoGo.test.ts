@@ -165,3 +165,21 @@ test("the next go time is the first future hour that is green", () => {
   assert.equal(findNextGoTime([rain, good], small)?.toISOString(), good.date);
   assert.equal(findNextGoTime([{ ...good, date: "not a date" }], small), null);
 });
+
+test("a value nobody delivered is not listed as a good one", () => {
+  const breakdown = getConditionBreakdown(
+    weather({
+      kpIndex: null,
+      uvIndex: null,
+      visibilityMeters: null,
+      precipitationChancePercent: null,
+    }),
+    small,
+    { useImperial: false, windUnit: "kmh" },
+  );
+  const value = (id: string) => breakdown.find((item) => item.id === id)?.value;
+  for (const id of ["kpIndex", "uvIndex", "visibility", "precipitation"]) {
+    assert.equal(value(id), "—", id);
+  }
+  assert.equal(value("weather"), "Clear");
+});

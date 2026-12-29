@@ -1,10 +1,10 @@
 import type { Airport } from "../../utils/airports";
 
-export const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 export const SEARCH_DEBOUNCE_MS = 400;
 
-export const DEFAULT_LATITUDE_DELTA = 0.01;
-export const DEFAULT_LONGITUDE_DELTA = 0.01;
+/** About 7 km from top to bottom: near enough for streets, far enough to see where a zone ends. */
+export const DEFAULT_LATITUDE_DELTA = 0.06;
+export const DEFAULT_LONGITUDE_DELTA = 0.06;
 
 /** Max airports drawn as markers/circles at once — avoids native map view churn and crashes. */
 export const MAX_MAP_RENDERED_AIRPORTS = 400;

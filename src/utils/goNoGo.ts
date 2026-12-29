@@ -18,6 +18,8 @@ const KP_YELLOW = 5;
 const KP_RED = 7;
 /** UV index: caution above 7 (reference doc; no strict no-go for flight). */
 const UV_YELLOW = 8;
+/** Shown instead of a number that nobody delivered. */
+const UNKNOWN = "—";
 
 /** What the weather itself allows, by WeatherKit condition code. Codes not listed are fine to fly in. */
 const CONDITION_STATUS: Record<string, SafetyStatus> = {
@@ -93,10 +95,10 @@ export function getConditionBreakdown(
     kp >= KP_RED ? "red" : kp >= KP_YELLOW ? "yellow" : "green";
   const uvStatus: SafetyStatus = uv >= UV_YELLOW ? "yellow" : "green";
 
-  const visibilityValue = formatVisibilityWithUnits(
-    visibilityM,
-    options.useImperial,
-  );
+  const visibilityValue =
+    current.visibilityMeters != null
+      ? formatVisibilityWithUnits(visibilityM, options.useImperial)
+      : UNKNOWN;
   const visibilityThresholdText = formatVisibilityWithUnits(
     thresholds.visibilityMetersRed,
     options.useImperial,
@@ -144,7 +146,7 @@ export function getConditionBreakdown(
       id: "precipitation",
       label: t("breakdown.precipitationChance"),
       status: precipStatus,
-      value: `${precipChance}%`,
+      value: current.precipitationChancePercent != null ? `${precipChance}%` : UNKNOWN,
       detail: t("breakdown.cautionAbove", {
         value: `${thresholds.precipitationChanceYellow}%`,
       }),
@@ -153,14 +155,14 @@ export function getConditionBreakdown(
       id: "kpIndex",
       label: t("grid.kpIndex"),
       status: kpStatus,
-      value: String(kp),
+      value: current.kpIndex != null ? String(kp) : UNKNOWN,
       detail: t("breakdown.cautionNoGoFrom", { caution: KP_YELLOW, noGo: KP_RED }),
     },
     {
       id: "uvIndex",
       label: t("grid.uvIndex"),
       status: uvStatus,
-      value: String(uv),
+      value: current.uvIndex != null ? String(uv) : UNKNOWN,
       detail: t("breakdown.cautionAbove", { value: UV_YELLOW - 1 }),
     },
   ];

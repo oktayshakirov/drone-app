@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WeatherData } from "../types/weather";
 import { fetchWeather } from "../api/weather";
@@ -6,11 +7,18 @@ import type { WeatherEnv } from "../api/weather";
 import { fetchCurrentKpIndex } from "../api/kpIndex";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const STALE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Conditions left open on the screen count as old after this. */
+const OLD_ON_SCREEN_MS = 30 * 60 * 1000;
+const CLOCK_TICK_MS = 60 * 1000;
 
 interface CachePayload {
   timestamp: number;
   data: WeatherData;
+}
+
+interface ShownWeather extends CachePayload {
+  /** The place it belongs to. */
+  key: string;
 }
 
 function cacheKey(lat: number, lon: number): string {
@@ -35,9 +43,12 @@ async function readCache(
   }
 }
 
-async function writeCache(key: string, data: WeatherData): Promise<void> {
-  const payload: CachePayload = { timestamp: Date.now(), data };
-  await AsyncStorage.setItem(key, JSON.stringify(payload));
+async function writeCache(key: string, payload: CachePayload): Promise<void> {
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(payload));
+  } catch {
+    // The conditions are on the screen anyway.
+  }
 }
 
 export function useWeather(
@@ -46,134 +57,100 @@ export function useWeather(
   env: WeatherEnv | null,
   isOffline: boolean = false,
 ): {
+  /** Conditions for exactly this place, never those of the place shown before. */
   data: WeatherData | null;
   /** True when the last request failed and nothing is saved that could be shown instead. */
   failed: boolean;
   loading: boolean;
   /** Timestamp (ms) of the data currently shown, or null when none is available. */
   lastUpdated: number | null;
-  /** True when the shown data is older than the fresh window (e.g. served from cache offline). */
+  /** True when the shown data is old: served from the cache, or left on the screen for a while. */
   isStale: boolean;
   refetch: () => Promise<void>;
 } {
-  const [data, setData] = useState<WeatherData | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
-  const [isStale, setIsStale] = useState(false);
+  const key =
+    latitude != null && longitude != null ? cacheKey(latitude, longitude) : null;
+  const [shown, setShown] = useState<ShownWeather | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [oldFromCache, setOldFromCache] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  /** Counts the requests, so a slow answer never replaces a newer one. */
+  const latestRun = useRef(0);
 
   const load = useCallback(async (): Promise<void> => {
-    if (latitude == null || longitude == null) {
-      setData(null);
-      setFailed(false);
-      setLoading(true);
-      setLastUpdated(null);
-      setIsStale(false);
+    if (latitude == null || longitude == null || key == null) return;
+    if (env?.weatherDisabled) return;
+    const run = ++latestRun.current;
+    const outdated = () => run !== latestRun.current;
+    const show = (payload: CachePayload, old: boolean) => {
+      setShown({ key, ...payload });
+      setOldFromCache(old);
+      setFailedKey(null);
+      setNow(Date.now());
+    };
+
+    const { payload: saved, age } = await readCache(key);
+    if (outdated()) return;
+    const savedIsOld = age > CACHE_TTL_MS;
+
+    // Offline: whatever is saved, of any age. Online: only what is fresh.
+    if (saved && (isOffline || !savedIsOld)) {
+      show(saved, savedIsOld);
       return;
     }
-    const key = cacheKey(latitude, longitude);
-
-    if (env?.weatherDisabled) {
-      setData(null);
-      setFailed(false);
-      setLoading(true);
-      setLastUpdated(null);
-      setIsStale(false);
-      return;
-    }
-
-    const cache = await readCache(key);
-
-    // Offline: serve cached data of any age and skip the network entirely.
-    // Skeletons stay visible only when there is nothing cached to show.
-    if (isOffline) {
-      if (cache.payload) {
-        setData(cache.payload.data);
-        setLastUpdated(cache.payload.timestamp);
-        setIsStale(cache.age > CACHE_TTL_MS);
-        setFailed(false);
-        setLoading(false);
-      } else {
-        setData(null);
-        setLastUpdated(null);
-        setIsStale(false);
-        setFailed(false);
-        setLoading(true);
-      }
-      return;
-    }
-
-    // Online with a fresh cache hit: show immediately, no network needed.
-    if (cache.payload && cache.age <= CACHE_TTL_MS) {
-      setData(cache.payload.data);
-      setLastUpdated(cache.payload.timestamp);
-      setIsStale(false);
-      setFailed(false);
-      setLoading(false);
-      return;
-    }
-
-    if (!env?.proxyBaseUrl?.trim()) {
-      setData(null);
-      setFailed(false);
-      setLoading(true);
-      setLastUpdated(null);
-      setIsStale(false);
-      return;
-    }
-
-    // Keep any existing data on screen while refreshing; skeletons are shown
-    // by the consumer only when there is no data yet.
-    setLoading(true);
-    setFailed(false);
+    setFailedKey(null);
+    if (isOffline || !env?.proxyBaseUrl?.trim()) return;
 
     try {
-      const weather = await fetchWeather(latitude, longitude, env);
-      let next = weather;
-      try {
-        const kp = await fetchCurrentKpIndex();
-        next = {
-          ...weather,
-          current: { ...weather.current, kpIndex: kp },
-        };
-      } catch {
-        // Keep weather even if KP index endpoint fails.
-      }
-      setData(next);
-      setLastUpdated(Date.now());
-      setIsStale(false);
-      setLoading(false);
-      await writeCache(key, next);
-    } catch (err) {
-      void err;
-      // Network failed while online: fall back to cached data of any age,
-      // flagged stale so the UI can show how old it is.
-      if (cache.payload) {
-        setData(cache.payload.data);
-        setLastUpdated(cache.payload.timestamp);
-        setIsStale(cache.age > CACHE_TTL_MS);
-        setLoading(false);
-        return;
-      }
-      // Nothing cached: the screen says so and offers to try again.
-      setData(null);
-      setLastUpdated(null);
-      setIsStale(false);
-      setFailed(true);
-      setLoading(false);
+      const [weather, kpIndex] = await Promise.all([
+        fetchWeather(latitude, longitude, env),
+        fetchCurrentKpIndex(),
+      ]);
+      const payload: CachePayload = {
+        timestamp: Date.now(),
+        data: { ...weather, current: { ...weather.current, kpIndex } },
+      };
+      if (!outdated()) show(payload, false);
+      await writeCache(key, payload);
+    } catch {
+      if (outdated()) return;
+      // Fall back to what is saved, marked as old, so the screen can show its age.
+      if (saved) show(saved, savedIsOld);
+      else setFailedKey(key);
     }
-  }, [latitude, longitude, env, isOffline]);
+  }, [latitude, longitude, key, env, isOffline]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
+  // Back in the app after a while: the answer from before may be wrong by now.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      setNow(Date.now());
+      void load();
+    });
+    return () => subscription.remove();
+  }, [load]);
+
+  // Left open on the screen: the age has to grow.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const current = shown != null && shown.key === key ? shown : null;
+  const failed = key != null && failedKey === key && current == null;
+
   return {
-    data,
+    data: current?.data ?? null,
     failed,
-    loading,
-    lastUpdated,
-    isStale,
-    refetch: useCallback(() => load(), [load]),
+    loading: current == null && !failed,
+    lastUpdated: current?.timestamp ?? null,
+    isStale:
+      current != null &&
+      (oldFromCache || now - current.timestamp > OLD_ON_SCREEN_MS),
+    refetch: load,
   };
 }

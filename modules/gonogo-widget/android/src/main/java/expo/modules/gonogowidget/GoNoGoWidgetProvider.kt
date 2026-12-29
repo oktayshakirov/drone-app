@@ -29,6 +29,9 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
     const val KEY_IS_PRO = "isPro"
     const val KEY_UPDATED_AT = "updatedAt"
 
+    /** A status older than this says nothing about the weather now. The widget then asks to open the app. */
+    private const val MAX_AGE_MS = 3 * 60 * 60 * 1000L
+
     // Same palette as the in-app card (tailwind.config.js).
     private const val COLOR_GREEN = 0xFF22C55E.toInt()
     private const val COLOR_YELLOW = 0xFFEAB308.toInt()
@@ -50,8 +53,9 @@ class GoNoGoWidgetProvider : AppWidgetProvider() {
       widgetId: Int,
     ) {
       val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-      val status = prefs.getString(KEY_STATUS, null)
-      val label = prefs.getString(KEY_LABEL, null)
+      val isCurrent = System.currentTimeMillis() - prefs.getLong(KEY_UPDATED_AT, 0) < MAX_AGE_MS
+      val status = if (isCurrent) prefs.getString(KEY_STATUS, null) else null
+      val label = if (isCurrent) prefs.getString(KEY_LABEL, null) else null
       val isPro = prefs.getBoolean(KEY_IS_PRO, false)
 
       // The widget is a Pro feature; free users see a locked placeholder.

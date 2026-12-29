@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   Modal,
   View,
@@ -16,8 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { caps } from "../../i18n";
 import { useT } from "../../i18n/useT";
+import { placeSearchUrl } from "../../utils/placeSearch";
 
-const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const SEARCH_DEBOUNCE_MS = 300;
 
 interface SearchResult {
@@ -52,39 +52,41 @@ export function LocationPickerModal({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
+  /** The text the shown results belong to, so "nothing found" waits for an answer. */
+  const [searchedFor, setSearchedFor] = useState("");
+  const latestSearch = useRef(0);
 
   const searchPlaces = useCallback(async (q: string) => {
     const trimmed = q.trim();
-    if (!trimmed) {
-      setResults([]);
-      setSearchError(false);
-      return;
-    }
+    if (!trimmed) return;
+    const search = ++latestSearch.current;
     setSearching(true);
     setSearchError(false);
     try {
-      const url = `${NOMINATIM_URL}?q=${encodeURIComponent(trimmed)}&format=json&limit=5`;
-      const res = await fetch(url, {
+      const res = await fetch(placeSearchUrl(trimmed), {
         headers: { "User-Agent": "DronePal/1.0" },
       });
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
+      if (search !== latestSearch.current) return;
       setResults(Array.isArray(data) ? data : []);
-    } catch (e) {
+    } catch {
+      if (search !== latestSearch.current) return;
       setSearchError(true);
       setResults([]);
-    } finally {
-      setSearching(false);
     }
+    setSearchedFor(trimmed);
+    setSearching(false);
   }, []);
 
   useEffect(() => {
     if (!visible || !query.trim()) {
-      if (!visible) {
-        setQuery("");
-        setResults([]);
-        setSearchError(false);
-      }
+      latestSearch.current++;
+      if (!visible) setQuery("");
+      setResults([]);
+      setSearching(false);
+      setSearchError(false);
+      setSearchedFor("");
       return;
     }
     const t = setTimeout(() => {
@@ -123,14 +125,15 @@ export function LocationPickerModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <Pressable className="flex-1 bg-black/60 justify-start" onPress={onClose}>
+        <Pressable className="flex-1 bg-black/60 justify-start" onPress={onClose} accessible={false}>
           <Pressable
             className="bg-card border-b border-border rounded-b-3xl max-h-[88%] w-full"
             style={{ paddingTop: Math.max(insets.top, 12) }}
             onPress={(e) => e.stopPropagation()}
+            accessible={false}
           >
             <View className="w-12 h-1 bg-slate-600 rounded-full self-center mb-3" />
-            <View className="px-4 pb-6">
+            <View className="px-4 pb-6 shrink">
               <Text className="section-label mb-2">{caps(t("location.choose"))}</Text>
               <TextInput
                 className="bg-surface border border-border rounded-xl px-4 py-3 text-white text-base mb-3"
@@ -194,7 +197,8 @@ export function LocationPickerModal({
               />
             )}
             {!searching &&
-              query.trim().length > 0 &&
+              searchedFor.length > 0 &&
+              searchedFor === query.trim() &&
               results.length === 0 &&
               !searchError && (
                 <Text className="text-slate-400 text-sm py-4">

@@ -8,6 +8,7 @@ import {
   formatVisibilityWithUnits,
   formatWind,
 } from "../src/utils/conversions";
+import { linesForLongWords } from "../src/utils/lines";
 import { getGoldenBlueHours } from "../src/utils/sunTimes";
 import { conditionCodeToLabel } from "../src/utils/weatherCondition";
 
@@ -60,4 +61,26 @@ test("there is no blue hour under the midnight sun", () => {
   const hours = getGoldenBlueHours(new Date("2026-06-21T12:00:00Z"), 69.65, 18.96);
   assert.equal(hours.eveningBlue, null);
   assert.equal(hours.morningBlue, null);
+});
+
+test("sun times of a place far away are shown in that place's own time", () => {
+  const sunset = "2026-12-28T21:34:00Z";
+  assert.equal(formatSunTime(sunset, true, "America/New_York"), "16:34");
+  assert.equal(formatSunTime(sunset, false, "America/New_York"), "4:34 PM");
+  assert.equal(formatSunTime("2026-12-28T15:00:00Z", true, "Asia/Tokyo"), "00:00");
+  assert.equal(
+    formatSunTime(sunset, true, "Nowhere/Unknown"),
+    formatSunTime(sunset, true),
+  );
+});
+
+test("long weather words get lines of their own instead of being broken", () => {
+  assert.equal(linesForLongWords("Mostly cloudy"), null);
+  assert.equal(linesForLongWords(""), null);
+  assert.deepEqual(linesForLongWords("Thunderstorms"), ["Thunderstorms"]);
+  assert.deepEqual(linesForLongWords("Гръмотевични бури"), ["Гръмотевични", "бури"]);
+  assert.deepEqual(linesForLongWords("Локални силни гръмотевични бури"), [
+    "Локални силни",
+    "гръмотевични бури",
+  ]);
 });

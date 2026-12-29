@@ -18,6 +18,8 @@ interface MapSearchBarProps {
   onSearchQueryChange: (q: string) => void;
   searchResults: SearchResult[];
   searching: boolean;
+  /** Why there are no results: nothing found, or the search failed. */
+  message?: string | null;
   onSelectResult: (item: SearchResult) => void;
   keyExtractor: (item: SearchResult) => string;
 }
@@ -28,6 +30,7 @@ export function MapSearchBar({
   onSearchQueryChange,
   searchResults,
   searching,
+  message,
   onSelectResult,
   keyExtractor,
 }: MapSearchBarProps) {
@@ -52,6 +55,7 @@ export function MapSearchBar({
         />
         {searching && <ActivityIndicator size="small" color="#94a3b8" />}
       </View>
+      {message ? <Text style={styles.message}>{message}</Text> : null}
       {searchResults.length > 0 && (
         <View style={styles.searchResults}>
           <FlatList
@@ -97,6 +101,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: "#fff",
     paddingVertical: 4,
+  },
+  message: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    fontSize: 14,
+    color: "#94a3b8",
   },
   searchResults: {
     maxHeight: 180,

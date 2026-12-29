@@ -59,6 +59,7 @@ export function CameraTutorialListModal({
           className="bg-card border-t border-border rounded-t-3xl max-h-[85%] z-[1]"
           style={{ paddingBottom: insets.bottom }}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
         >
           <View className="w-12 h-1 bg-slate-600 rounded-full self-center mt-3 mb-1" />
           <View className="flex-row items-center justify-between px-4 pt-2 pb-2">
@@ -72,6 +73,8 @@ export function CameraTutorialListModal({
             </View>
             <Pressable
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.done")}
               className="p-2 -m-2 rounded-lg active:opacity-70"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
@@ -174,12 +177,15 @@ export function CameraTutorialListModal({
             <Pressable
               className="w-full bg-card border-t border-border rounded-t-3xl p-6 max-h-[85%] z-[11]"
               onPress={(e) => e.stopPropagation()}
+              accessible={false}
               style={{ elevation: 26, paddingBottom: Math.max(24, insets.bottom) }}
             >
               <View className="w-12 h-1 bg-slate-600 rounded-full self-center mt-1 mb-2" />
               <View className="flex-row items-center justify-end -mt-2 mb-2">
                 <Pressable
                   onPress={onCloseDetail}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.done")}
                   className="p-2 -m-2 rounded-lg active:opacity-70"
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >

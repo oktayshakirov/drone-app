@@ -100,17 +100,41 @@ export function degreesToCardinal(deg: number | null): string {
   return compassPoints()[Math.round(deg / 22.5) % 16];
 }
 
-/** Format ISO date-time string as short time for sunrise/sunset. use24h: "18:30" vs "6:30 PM". */
+/** Hours and minutes of a moment, in the phone's time zone or in the given one. */
+function clockTime(d: Date, timeZone?: string): [hours: number, minutes: number] {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone,
+      }).formatToParts(d);
+      const part = (type: string) =>
+        Number(parts.find((p) => p.type === type)?.value ?? NaN);
+      const [hours, minutes] = [part("hour"), part("minute")];
+      if (!Number.isNaN(hours) && !Number.isNaN(minutes)) return [hours % 24, minutes];
+    } catch {
+      // A zone this phone doesn't know: use its own.
+    }
+  }
+  return [d.getHours(), d.getMinutes()];
+}
+
+/**
+ * Format ISO date-time string as short time for sunrise/sunset. use24h: "18:30" vs "6:30 PM".
+ * With a time zone the time is the one on a clock at that place.
+ */
 export function formatSunTime(
   isoString: string | null,
   use24h = false,
+  timeZone?: string,
 ): string {
   if (!isoString) return "—";
   try {
     const d = new Date(isoString);
     if (Number.isNaN(d.getTime())) return "—";
-    const hours = d.getHours();
-    const mins = d.getMinutes();
+    const [hours, mins] = clockTime(d, timeZone);
     if (use24h) {
       return `${hours.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}`;
     }

@@ -365,16 +365,19 @@ export function InfoModal({
       onRequestClose={onClose}
     >
       <SafeAreaProvider>
-      <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose}>
+      <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose} accessible={false}>
         <Pressable
           className="bg-card border-t border-border rounded-t-3xl p-6 max-h-[85%]"
           style={{ paddingBottom: Math.max(24, insets.bottom) }}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
         >
           <View className="w-12 h-1 bg-slate-600 rounded-full self-center mt-1 mb-2" />
           <View className="flex-row items-center justify-end -mt-2 mb-2">
             <Pressable
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.done")}
               className="p-2 -m-2 rounded-lg active:opacity-70"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >

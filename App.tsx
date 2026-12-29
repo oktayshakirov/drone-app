@@ -36,7 +36,7 @@ import {
   CameraTutorialListModal,
   DocumentsModal,
 } from "./src/components";
-import { ConsentDialog } from "./src/components/ads";
+import { ConsentDialog, useAdsChoice } from "./src/components/ads";
 import { NoticeCard } from "./src/components/ui/NoticeCard";
 import {
   conditionCodeToLabel,
@@ -67,6 +67,7 @@ import {
   formatSunTime,
   degreesToCardinal,
 } from "./src/utils/conversions";
+import { timeZoneAt } from "./src/utils/timeZone";
 import { t, type TextKey } from "./src/i18n";
 import { useT } from "./src/i18n/useT";
 import { updateGoNoGoWidget } from "./modules/gonogo-widget";
@@ -140,7 +141,7 @@ function AppContent() {
   const [documentsModalVisible, setDocumentsModalVisible] = useState(false);
   const [AdBannerComponent, setAdBannerComponent] =
     useState<React.ComponentType<{ isPro: boolean }> | null>(null);
-  const [consentCompleted, setConsentCompleted] = useState(false);
+  const adsChoice = useAdsChoice();
   const [refreshing, setRefreshing] = useState(false);
   const [cameraTutorialListVisible, setCameraTutorialListVisible] =
     useState(false);
@@ -161,12 +162,19 @@ function AppContent() {
     coords,
     placeName,
     devicePlaceName,
+    isPicked,
     unavailable: locationUnavailable,
     loading: locationLoading,
     foregroundPermissionResolved,
     setPickedLocation,
     clearPickedLocation,
   } = useLocation();
+  /** Sun times of a chosen place are shown in the time of that place. */
+  const formatPlaceTime = useMemo(() => {
+    const timeZone =
+      isPicked && coords ? timeZoneAt(coords.latitude, coords.longitude) : undefined;
+    return (iso: string | null, use24h?: boolean) => formatSunTime(iso, use24h, timeZone);
+  }, [isPicked, coords]);
   const env = useMemo(() => getWeatherEnv(), []);
   const netInfo = useNetInfo();
   const isOffline =
@@ -404,7 +412,7 @@ function AppContent() {
         title: t("grid.sunshine"),
         value:
           c?.sunrise && c?.sunset
-            ? `${formatSunTime(c.sunrise, settings.timeFormat === "24h")} / ${formatSunTime(c.sunset, settings.timeFormat === "24h")}`
+            ? `${formatPlaceTime(c.sunrise, settings.timeFormat === "24h")} / ${formatPlaceTime(c.sunset, settings.timeFormat === "24h")}`
             : "",
         metricKey: "sunriseSunset",
         shape: "wide",
@@ -463,6 +471,7 @@ function AppContent() {
     settings.timeFormat,
     coords?.latitude,
     coords?.longitude,
+    formatPlaceTime,
     t,
   ]);
 
@@ -553,6 +562,8 @@ function AppContent() {
                   </Pressable>
                   <Pressable
                     onPress={() => setDocumentsModalVisible(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("documents.title")}
                     className="p-2 -m-2 mr-2 rounded-lg active:opacity-70"
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                   >
@@ -564,6 +575,8 @@ function AppContent() {
                   </Pressable>
                   <Pressable
                     onPress={() => setSettingsModalVisible(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("settings.title")}
                     className="p-2 -m-2 rounded-lg active:opacity-70"
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                   >
@@ -717,7 +730,7 @@ function AppContent() {
                       }
                       setInfoMetric(key);
                     }}
-                    formatSunTime={formatSunTime}
+                    formatSunTime={formatPlaceTime}
                     use24h={settings.timeFormat === "24h"}
                     conditionStatus={isInitialLoading ? null : conditionStatus}
                     isLoading={isInitialLoading}
@@ -733,7 +746,7 @@ function AppContent() {
             </ScrollView>
             {AdBannerComponent && (
               <AdBannerComponent
-                key={consentCompleted ? "with-consent" : "pending"}
+                key={`ads-${adsChoice.version}`}
                 isPro={isPro}
               />
             )}
@@ -771,7 +784,7 @@ function AppContent() {
             }
             weatherPreview={infoMetric === "weather" ? weatherPreview : null}
             conditionStatus={conditionStatus}
-            formatSunTime={formatSunTime}
+            formatSunTime={formatPlaceTime}
             use24h={settings.timeFormat === "24h"}
             hourlyForecast={weather?.hourly ?? null}
             formatWind={formatWind}
@@ -809,6 +822,8 @@ function AppContent() {
             setCompassEnabled={setCompassEnabled}
             setDroneWeightClass={setDroneWeightClass}
             setLanguage={setLanguage}
+            personalAds={adsChoice.personalized}
+            setPersonalAds={adsChoice.choose}
             showDevProToggle={isDevelopment}
             devProEnabled={devForcePro}
             setDevProEnabled={setDevForceProEnabled}
@@ -823,7 +838,7 @@ function AppContent() {
             onClose={() => setDocumentsModalVisible(false)}
           />
           {foregroundPermissionResolved ? (
-            <ConsentDialog onConsentCompleted={() => setConsentCompleted(true)} />
+            <ConsentDialog onConsentCompleted={adsChoice.reload} />
           ) : null}
         </SafeAreaView>
       </View>

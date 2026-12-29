@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
+  BackHandler,
   View,
   Text,
   Image,
@@ -7,6 +8,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Pressable,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -26,6 +28,8 @@ const ACCENT = "#FFC682";
 const STATUS_GREEN_COLOR = "#22c55e";
 const STATUS_YELLOW_COLOR = "#eab308";
 const STATUS_RED_COLOR = "#ef4444";
+/** Below this height the pages are set tighter, so that nothing ends up under the dots. */
+const SHORT_SCREEN = 700;
 
 function getStepIcon(stepId: string): keyof typeof Ionicons.glyphMap {
   switch (stepId) {
@@ -65,6 +69,18 @@ export function OnboardingScreen() {
   } = useSettings();
 
   const stepData = getCurrentStepData();
+  const isShort = useWindowDimensions().height < SHORT_SCREEN;
+
+  // Android's back button goes to the page before; on the first page it leaves the app as usual.
+  const canGoBack = isOnboardingActive && currentStep > 0;
+  useEffect(() => {
+    if (!canGoBack) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      previousStep();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [canGoBack, previousStep]);
 
   if (!isOnboardingActive || !stepData) return null;
 
@@ -102,17 +118,17 @@ export function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {stepData.type !== "preferences" && (
-            <View style={styles.iconContainer}>
+            <View style={[styles.iconContainer, isShort && styles.iconContainerShort]}>
               {stepData.id === "welcome" ? (
                 <Image
                   source={require("../../../assets/splash-icon.png")}
-                  style={styles.splashIcon}
+                  style={[styles.splashIcon, isShort && styles.splashIconShort]}
                   resizeMode="contain"
                 />
               ) : (
                 <Ionicons
                   name={getStepIcon(stepData.id)}
-                  size={80}
+                  size={isShort ? 56 : 80}
                   color={ACCENT}
                 />
               )}
@@ -121,7 +137,9 @@ export function OnboardingScreen() {
 
           <Text style={styles.title}>{t(stepData.title)}</Text>
           {stepData.description ? (
-            <Text style={styles.description}>{t(stepData.description)}</Text>
+            <Text style={[styles.description, isShort && styles.descriptionShort]}>
+              {t(stepData.description)}
+            </Text>
           ) : null}
 
           {stepData.id === "go-n-go" && (
@@ -325,9 +343,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 32,
   },
+  iconContainerShort: {
+    marginBottom: 16,
+  },
   splashIcon: {
     width: 200,
     height: 200,
+  },
+  splashIconShort: {
+    width: 150,
+    height: 150,
   },
   title: {
     fontSize: 26,
@@ -344,6 +369,11 @@ const styles = StyleSheet.create({
     lineHeight: 27,
     marginBottom: 28,
     paddingHorizontal: 4,
+  },
+  descriptionShort: {
+    fontSize: 16,
+    lineHeight: 23,
+    marginBottom: 20,
   },
   statusIndicators: {
     flexDirection: "row",
@@ -431,6 +461,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 8,
+    marginTop: 12,
     marginBottom: 24,
   },
   dot: {

@@ -15,6 +15,7 @@ import type { ConditionBoxShape } from "./types";
 import { BOX_HEIGHT, BOX_HEIGHT_TABLET } from "./types";
 import { caps } from "../../i18n";
 import { useT } from "../../i18n/useT";
+import { linesForLongWords } from "../../utils/lines";
 
 const ICON_COLOR = "#94a3b8";
 const SIZES = {
@@ -85,6 +86,8 @@ export function ConditionBox({
   const isPressable = typeof onPress === "function";
   const s = SIZES[size];
   const isLarge = size === "large";
+  /** Beside the temperature there is little room: "Thunderstorms" would be broken in the middle. */
+  const longWordLines = linesForLongWords(value);
 
   const content = (
     <>
@@ -131,8 +134,8 @@ export function ConditionBox({
           </Text>
         </View>
       ) : currentTemp != null && minTemp != null && maxTemp != null ? (
-        <View className="flex-1 flex-row items-center justify-between gap-4">
-          <View className="flex-row items-center gap-3 flex-1 min-w-0">
+        <View className="flex-1 flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center gap-2 flex-1 min-w-0">
             <View
               className={
                 isLarge
@@ -150,12 +153,26 @@ export function ConditionBox({
               <Text className="text-slate-400 text-xs uppercase tracking-wider font-medium">
                 {caps(title)}
               </Text>
-              <Text
-                className="text-white font-medium mt-0.5 text-base leading-5"
-                numberOfLines={2}
-              >
-                {value}
-              </Text>
+              {longWordLines ? (
+                longWordLines.map((line) => (
+                  <Text
+                    key={line}
+                    className="text-white font-medium text-base leading-5"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                  >
+                    {line}
+                  </Text>
+                ))
+              ) : (
+                <Text
+                  className="text-white font-medium mt-0.5 text-base leading-5"
+                  numberOfLines={2}
+                >
+                  {value}
+                </Text>
+              )}
             </View>
           </View>
           <View className="items-end flex-shrink-0">

@@ -5,6 +5,7 @@ import type {
   PilotDocument,
 } from "../types/documents";
 import { t, type TextKey } from "../i18n";
+import { imageLocation, isKept, keepImage, removeImage } from "./documentImages";
 
 const DOCUMENTS_STORAGE_KEY = "dronepal_documents_v1";
 const DELETED_DEFAULT_TYPES_KEY = "dronepal_documents_deleted_defaults_v1";
@@ -79,7 +80,7 @@ function normalizeDocument(raw: unknown): PilotDocument | null {
     id: String(doc.id),
     typeKey: normalizedTypeKey,
     title: String(doc.title),
-    imageUri: doc.imageUri ? String(doc.imageUri) : undefined,
+    imageUri: doc.imageUri ? imageLocation(String(doc.imageUri)) : undefined,
     additionalFields: Array.isArray(doc.additionalFields)
       ? doc.additionalFields
           .map((field) => {
@@ -115,7 +116,10 @@ async function readDocuments(): Promise<PilotDocument[]> {
 }
 
 async function writeDocuments(documents: PilotDocument[]): Promise<void> {
-  await AsyncStorage.setItem(DOCUMENTS_STORAGE_KEY, JSON.stringify(documents));
+  const saved = documents.map((doc) =>
+    doc.imageUri ? { ...doc, imageUri: keepImage(doc.id, doc.imageUri) } : doc,
+  );
+  await AsyncStorage.setItem(DOCUMENTS_STORAGE_KEY, JSON.stringify(saved));
 }
 
 async function readDeletedDefaultTypeKeys(): Promise<Set<DefaultDocumentTypeKey>> {
@@ -198,8 +202,15 @@ export async function ensureDefaultDocuments(): Promise<PilotDocument[]> {
   }
 
   const sorted = sortDocuments(keep);
-  if (hasChanges) {
-    await writeDocuments(sorted);
+  // Photos saved up to 1.7.0 are still in the temporary folder: move them over right away.
+  const hasLoosePhotos = sorted.some((doc) => doc.imageUri && !isKept(doc.imageUri));
+  if (hasChanges || hasLoosePhotos) {
+    try {
+      await writeDocuments(sorted);
+      if (hasLoosePhotos) return sortDocuments(await readDocuments());
+    } catch {
+      // Shown from where they are now; the next start tries again.
+    }
   }
   return sorted;
 }
@@ -231,9 +242,9 @@ export async function upsertDocument(
   const next = existing
     ? current.map((doc) => (doc.id === input.id ? nextDoc : doc))
     : [nextDoc, ...current];
-  const sorted = sortDocuments(next);
-  await writeDocuments(sorted);
-  return sorted;
+  await writeDocuments(next);
+  if (existing?.imageUri !== nextDoc.imageUri) removeImage(existing?.imageUri);
+  return sortDocuments(await readDocuments());
 }
 
 export async function deleteDocument(id: string): Promise<PilotDocument[]> {
@@ -248,6 +259,7 @@ export async function deleteDocument(id: string): Promise<PilotDocument[]> {
   }
   const sorted = sortDocuments(next);
   await writeDocuments(sorted);
+  removeImage(target.imageUri);
   return sorted;
 }
 

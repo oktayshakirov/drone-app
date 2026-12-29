@@ -130,7 +130,7 @@ Open `ios/DronePal.xcworkspace` in Xcode and archive, or use `xcodebuild` with s
 - `src/api` — weather client, Kp index
 - `src/components` — Safety gauge, weather cards, weight class selector, map-related UI, camera tutorial modals
 - `src/constants` — Drone weight classes and thresholds, copy
-- `src/data` — the airport list, see [Airports](#airports)
+- `src/data` — the airports and sensitive places on the map, see [Airports](#airports) and [Sensitive places](#sensitive-places)
 - `src/hooks` — Location and weather hooks
 - `src/types` — Weather and safety types
 - `src/utils` — Go/No-Go evaluation, conversions, golden and blue hour, env helpers
@@ -150,6 +150,12 @@ The app speaks English, German, Spanish, French, Italian, Polish, Brazilian Port
 The no-fly map draws about 118,000 airports, heliports and airfields from `src/data/airports.json`. The list ships inside the app, so the map is there at once and works without reception.
 
 `yarn airports` asks OpenStreetMap for the whole world and rewrites the list. Run it before a release and look at the numbers it prints. The data is © OpenStreetMap contributors, under the [Open Database License](https://www.openstreetmap.org/copyright); the credit line in the map's airport window has to stay.
+
+## Sensitive places
+
+The same map draws about 108,000 military areas, prisons, nuclear power stations and strictly protected nature areas (national parks, OpenStreetMap classes 1 and 2) from `src/data/places.json`, also built in. `yarn places` rewrites the list, best together with `yarn airports`; `PLACES_CACHE=<folder>` keeps the big answers for a second try. The outlines are simplified by up to 500 metres, so a tap close to a place also brings the warning (`src/constants/placeKinds.ts`).
+
+The map never says that a flight is allowed: it does not know every rule. `src/components/map/zoneCheck.ts` checks everything at a tapped point, also what is hidden on the map.
 
 ## Checks
 

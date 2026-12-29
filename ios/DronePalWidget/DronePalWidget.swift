@@ -5,6 +5,8 @@ import SwiftUI
 
 private let appGroupId = "group.com.shadev.drone-pal"
 private let statusKey = "goNoGoWidgetData"
+/// A status older than this says nothing about the weather now. The widget then asks to open the app.
+private let maxAge: TimeInterval = 3 * 60 * 60
 
 struct GoNoGoEntry: TimelineEntry {
   let date: Date
@@ -15,14 +17,20 @@ struct GoNoGoEntry: TimelineEntry {
   let isPro: Bool
 }
 
-private func readStoredEntry() -> GoNoGoEntry {
+/// The stored status until it gets too old, then an entry without one.
+private func readStoredEntries(now: Date = Date()) -> [GoNoGoEntry] {
   let stored = UserDefaults(suiteName: appGroupId)?.dictionary(forKey: statusKey)
-  return GoNoGoEntry(
-    date: Date(),
+  let isPro = stored?["isPro"] as? Bool ?? false
+  let expires = Date(timeIntervalSince1970: (stored?["updatedAt"] as? Double ?? 0) + maxAge)
+  let expired = GoNoGoEntry(date: max(now, expires), status: nil, label: nil, isPro: isPro)
+  guard now < expires else { return [expired] }
+  let current = GoNoGoEntry(
+    date: now,
     status: stored?["status"] as? String,
     label: stored?["label"] as? String,
-    isPro: stored?["isPro"] as? Bool ?? false
+    isPro: isPro
   )
+  return [current, expired]
 }
 
 // MARK: - Provider
@@ -33,12 +41,12 @@ struct GoNoGoProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (GoNoGoEntry) -> Void) {
-    completion(context.isPreview ? placeholder(in: context) : readStoredEntry())
+    completion(context.isPreview ? placeholder(in: context) : readStoredEntries()[0])
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<GoNoGoEntry>) -> Void) {
     // The app pushes updates via WidgetCenter.reloadAllTimelines(); no self-refresh.
-    completion(Timeline(entries: [readStoredEntry()], policy: .never))
+    completion(Timeline(entries: readStoredEntries(), policy: .never))
   }
 }
 

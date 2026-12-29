@@ -26,13 +26,11 @@ import { useSettings } from "../../contexts/SettingsContext";
 import {
   MAP_AIRPORT_LEGEND_ENTRIES,
   airportTypeToLegendKey,
-  defaultAirportLegendVisibility,
-  getAirportCircleRadiusM,
-  getAirportPinColor,
-  getAirportTypeOverlapPriority,
-  type MapAirportLegendKey,
 } from "../../constants/airportColors";
-import { airportsInBox, boxAround, type Airport } from "../../utils/airports";
+import { PLACE_COLORS, PLACE_KINDS } from "../../constants/placeKinds";
+import type { Airport } from "../../utils/airports";
+import type { Place } from "../../utils/places";
+import { formatVisibilityWithUnits } from "../../utils/conversions";
 import type { MapType } from "../../types/settings";
 import {
   MapSearchBar,
@@ -40,17 +38,21 @@ import {
   airportsInArea,
   areaFits,
   areaForRegion,
+  checkPoint,
   isValidMapCoordinate,
   pickAirportsToDraw,
+  pickPlacesToDraw,
   DEFAULT_LATITUDE_DELTA,
   DEFAULT_LONGITUDE_DELTA,
-  NOMINATIM_URL,
   SEARCH_DEBOUNCE_MS,
+  type MapLayer,
   type MapRegion,
   type SearchResult,
+  type ZoneCheck,
 } from "../map";
 import type { TextKey } from "../../i18n";
 import { useT } from "../../i18n/useT";
+import { placeSearchUrl } from "../../utils/placeSearch";
 
 const FALLBACK_TOP_INSET = Platform.select({
   ios: 47,
@@ -64,8 +66,26 @@ const MAP_TYPE_OPTIONS: { value: MapType; label: TextKey }[] = [
 ];
 
 const FALLBACK_USER_COORD = { lat: 20, lng: 0 };
-/** Farther away than the widest circle, so every zone over a tapped point is found. */
-const TAP_SEARCH_KM = 10;
+
+/** Everything the legend can show or hide. */
+const LAYERS: readonly { key: MapLayer; color: string }[] = [
+  ...MAP_AIRPORT_LEGEND_ENTRIES,
+  ...PLACE_KINDS.map((key) => ({ key, color: PLACE_COLORS[key] })),
+];
+const allLayers = () =>
+  Object.fromEntries(LAYERS.map(({ key }) => [key, true])) as Record<MapLayer, boolean>;
+
+/** Keeps "2.6 km" on one line. */
+const NO_BREAK_SPACE = "\u00a0";
+/** Closer than this it would say "0.0 km". */
+const MIN_DISTANCE_M = 50;
+/** More lines would cover the map; the most important ones come first. */
+const MAX_FINDINGS = 3;
+const CHECK_TEXTS = {
+  prohibited: { title: "map.prohibited", detail: null },
+  caution: { title: "map.caution", detail: "map.cautionDetail" },
+  unknown: { title: "map.unknown", detail: "map.unknownDetail" },
+} as const satisfies Record<ZoneCheck["level"], { title: TextKey; detail: TextKey | null }>;
 
 interface MapModalProps {
   visible: boolean;
@@ -77,81 +97,12 @@ interface MapModalProps {
   revenueCatAvailable?: boolean;
 }
 
-interface ZoneTapStatus {
-  kind: "none" | "allowed" | "prohibited";
-  color: string;
-  message: TextKey;
-  detail?: TextKey;
-}
-
 function regionAt(latitude: number, longitude: number): MapRegion {
   return {
     latitude,
     longitude,
     latitudeDelta: DEFAULT_LATITUDE_DELTA,
     longitudeDelta: DEFAULT_LONGITUDE_DELTA,
-  };
-}
-
-function distanceMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const R = 6371000;
-  const toRad = (v: number) => (v * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
-function pickBestAirport(
-  airports: Airport[],
-  lat: number,
-  lon: number,
-): Airport | null {
-  if (airports.length === 0) return null;
-  return [...airports].sort((a, b) => {
-    const pA = getAirportTypeOverlapPriority(a.type);
-    const pB = getAirportTypeOverlapPriority(b.type);
-    if (pA !== pB) return pB - pA;
-    const dA = distanceMeters(lat, lon, a.lat, a.lon);
-    const dB = distanceMeters(lat, lon, b.lat, b.lon);
-    return dA - dB;
-  })[0];
-}
-
-function evaluateTappedZone(
-  lat: number,
-  lon: number,
-  airports: Airport[],
-): ZoneTapStatus {
-  const insideZone = airports.filter((a) => {
-    const dist = distanceMeters(lat, lon, a.lat, a.lon);
-    return dist <= getAirportCircleRadiusM(a.type);
-  });
-  const zoneAirport = pickBestAirport(insideZone, lat, lon);
-  if (zoneAirport) {
-    const isStrictProhibitedAirport =
-      zoneAirport.type === "large_airport" ||
-      zoneAirport.type === "medium_airport";
-    return {
-      kind: isStrictProhibitedAirport ? "prohibited" : "allowed",
-      color: getAirportPinColor(zoneAirport.type),
-      message: isStrictProhibitedAirport ? "map.prohibited" : "map.conditional",
-      detail: isStrictProhibitedAirport ? undefined : "map.conditionalDetail",
-    };
-  }
-
-  return {
-    kind: "none",
-    color: "#94a3b8",
-    message: "map.noZones",
   };
 }
 
@@ -213,6 +164,7 @@ function MapModalContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState<TextKey | null>(null);
 
   const userLatResolved = isValidMapCoordinate(latitude, longitude)
     ? latitude
@@ -239,16 +191,16 @@ function MapModalContent({
     mapRef.current?.animateToRegion(regionAt(lat, lng), 350);
   }, []);
 
-  const [airportTypesSheetVisible, setAirportTypesSheetVisible] =
-    useState(false);
-  const [airportLegendVisibility, setAirportLegendVisibility] = useState<
-    Record<MapAirportLegendKey, boolean>
-  >(() => defaultAirportLegendVisibility());
+  const [layersSheetVisible, setLayersSheetVisible] = useState(false);
+  const [shownLayers, setShownLayers] = useState(allLayers);
 
   const isTypeShown = useCallback(
-    (airport: Airport) =>
-      airportLegendVisibility[airportTypeToLegendKey(airport.type)],
-    [airportLegendVisibility],
+    (airport: Airport) => shownLayers[airportTypeToLegendKey(airport.type)],
+    [shownLayers],
+  );
+  const placesToDraw = useMemo(
+    () => pickPlacesToDraw(area, (place: Place) => shownLayers[place.kind]),
+    [area, shownLayers],
   );
   const airportsToDraw = useMemo(
     () =>
@@ -261,8 +213,11 @@ function MapModalContent({
   const [selectedPoint, setSelectedPoint] = useState<{
     latitude: number;
     longitude: number;
-    status: ZoneTapStatus;
+    check: ZoneCheck;
   } | null>(null);
+  const selectPoint = useCallback((lat: number, lon: number) => {
+    setSelectedPoint({ latitude: lat, longitude: lon, check: checkPoint(lat, lon) });
+  }, []);
 
   const runSearch = useCallback(async (q: string) => {
     const trimmed = q.trim();
@@ -275,20 +230,23 @@ function MapModalContent({
     const controller = new AbortController();
     searchAbortRef.current = controller;
     setSearching(true);
+    setSearchMessage(null);
     try {
-      const url = `${NOMINATIM_URL}?q=${encodeURIComponent(trimmed)}&format=json&limit=5`;
-      const res = await fetch(url, {
+      const res = await fetch(placeSearchUrl(trimmed), {
         headers: { "User-Agent": "DronePal/1.0" },
         signal: controller.signal,
       });
       if (!res.ok) throw new Error("Search failed");
       const data = (await res.json()) as SearchResult[];
       if (!controller.signal.aborted) {
-        setSearchResults(Array.isArray(data) ? data : []);
+        const found = Array.isArray(data) ? data : [];
+        setSearchResults(found);
+        setSearchMessage(found.length === 0 ? "location.none" : null);
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError" && !controller.signal.aborted) {
         setSearchResults([]);
+        setSearchMessage("location.failed");
       }
     } finally {
       if (!controller.signal.aborted) setSearching(false);
@@ -296,7 +254,9 @@ function MapModalContent({
   }, []);
 
   useEffect(() => {
+    setSearchMessage(null);
     if (!searchQuery.trim()) {
+      searchAbortRef.current?.abort();
       setSearchResults([]);
       setSearching(false);
       return;
@@ -320,8 +280,8 @@ function MapModalContent({
       setSearchResults([]);
       setSearching(false);
       setMapTypeMenuVisible(false);
-      setAirportTypesSheetVisible(false);
-      setAirportLegendVisibility(defaultAirportLegendVisibility());
+      setLayersSheetVisible(false);
+      setShownLayers(allLayers());
       setSelectedPoint(null);
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
       searchDebounceRef.current = null;
@@ -329,22 +289,9 @@ function MapModalContent({
   }, [visible]);
 
   const handleMapPress = useCallback(
-    ({
-      latitude: lat,
-      longitude: lon,
-    }: {
-      latitude: number;
-      longitude: number;
-    }) => {
-      const nearby = airportsInBox(boxAround(lat, lon, TAP_SEARCH_KM));
-      const status = evaluateTappedZone(lat, lon, nearby.filter(isTypeShown));
-      setSelectedPoint({
-        latitude: lat,
-        longitude: lon,
-        status,
-      });
-    },
-    [isTypeShown],
+    (point: { latitude: number; longitude: number }) =>
+      selectPoint(point.latitude, point.longitude),
+    [selectPoint],
   );
 
   const handleCenterLocation = useCallback(() => {
@@ -358,19 +305,24 @@ function MapModalContent({
       const lon = parseFloat(item.lon);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
         centerOnRegion(lat, lon);
+        selectPoint(lat, lon);
         setSearchVisible(false);
         setSearchQuery("");
         setSearchResults([]);
         Keyboard.dismiss();
       }
     },
-    [centerOnRegion],
+    [centerOnRegion, selectPoint],
   );
 
   const searchResultKeyExtractor = useCallback(
     (item: SearchResult) => `${item.lat}-${item.lon}-${item.display_name}`,
     [],
   );
+
+  const checkDetail = selectedPoint
+    ? CHECK_TEXTS[selectedPoint.check.level].detail
+    : null;
 
   return (
     <View
@@ -398,6 +350,7 @@ function MapModalContent({
         onSearchQueryChange={setSearchQuery}
         searchResults={searchResults}
         searching={searching}
+        message={searchMessage ? t(searchMessage) : null}
         onSelectResult={onSelectSearchResult}
         keyExtractor={searchResultKeyExtractor}
       />
@@ -408,6 +361,7 @@ function MapModalContent({
             latitude={userLatResolved}
             longitude={userLngResolved}
             airports={airportsToDraw}
+            places={placesToDraw}
             mapRef={mapRef}
             initialRegion={initialRegion}
             onRegionChangeComplete={onRegionChangeComplete}
@@ -418,7 +372,7 @@ function MapModalContent({
                 ? {
                     latitude: selectedPoint.latitude,
                     longitude: selectedPoint.longitude,
-                    color: selectedPoint.status.color,
+                    color: selectedPoint.check.color,
                   }
                 : null
             }
@@ -427,29 +381,37 @@ function MapModalContent({
             <View
               style={[
                 styles.zoneStatusBar,
-                selectedPoint.status.kind === "prohibited"
-                  ? styles.zoneStatusBarProhibited
-                  : selectedPoint.status.kind === "allowed"
-                    ? styles.zoneStatusBarAllowed
-                    : styles.zoneStatusBarNone,
+                selectedPoint.check.level === "prohibited" &&
+                  styles.zoneStatusBarProhibited,
               ]}
+              accessible
+              accessibilityLiveRegion="polite"
             >
-              <View
-                style={[
-                  styles.zoneStatusDot,
-                  { backgroundColor: selectedPoint.status.color },
-                ]}
-              />
-              <View style={styles.zoneStatusTextWrap}>
-                <Text style={styles.zoneStatusMainText}>
-                  {t(selectedPoint.status.message)}
-                </Text>
-                {selectedPoint.status.detail ? (
-                  <Text style={styles.zoneStatusSubText}>
-                    {t(selectedPoint.status.detail)}
-                  </Text>
-                ) : null}
-              </View>
+              <Text style={styles.zoneStatusMainText}>
+                {t(CHECK_TEXTS[selectedPoint.check.level].title)}
+              </Text>
+              {selectedPoint.check.findings
+                .slice(0, MAX_FINDINGS)
+                .map(({ layer, color, name, metres }) => (
+                  <View key={layer} style={styles.zoneStatusRow}>
+                    <View
+                      style={[styles.zoneStatusDot, { backgroundColor: color }]}
+                    />
+                    <Text style={styles.zoneStatusFinding} numberOfLines={2}>
+                      {t(`map.type.${layer}`)}
+                      {name ? `: ${name}` : ""}
+                      {metres >= MIN_DISTANCE_M
+                        ? ` · ${formatVisibilityWithUnits(
+                            metres,
+                            settings.units === "imperial",
+                          ).replace(" ", NO_BREAK_SPACE)}`
+                        : ""}
+                    </Text>
+                  </View>
+                ))}
+              {checkDetail ? (
+                <Text style={styles.zoneStatusSubText}>{t(checkDetail)}</Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -466,17 +428,17 @@ function MapModalContent({
             style={styles.legend}
             onPress={() => {
               setMapTypeMenuVisible(false);
-              setAirportTypesSheetVisible(true);
+              setLayersSheetVisible(true);
             }}
             accessibilityRole="button"
             accessibilityLabel={t("map.typesButton")}
           >
-            {MAP_AIRPORT_LEGEND_ENTRIES.map((entry) => (
+            {LAYERS.map((entry) => (
               <View
                 key={entry.key}
                 style={[
                   styles.legendRow,
-                  !airportLegendVisibility[entry.key] && styles.legendRowDimmed,
+                  !shownLayers[entry.key] && styles.legendRowDimmed,
                 ]}
               >
                 <View
@@ -490,50 +452,50 @@ function MapModalContent({
           </Pressable>
 
           <Modal
-            visible={airportTypesSheetVisible}
+            visible={layersSheetVisible}
             transparent
             animationType="fade"
-            onRequestClose={() => setAirportTypesSheetVisible(false)}
+            onRequestClose={() => setLayersSheetVisible(false)}
             statusBarTranslucent={Platform.OS === "android"}
           >
-            <View style={styles.airportTypesOverlay}>
+            <View style={styles.layersOverlay}>
               <Pressable
-                style={styles.airportTypesBackdrop}
-                onPress={() => setAirportTypesSheetVisible(false)}
+                style={styles.layersBackdrop}
+                onPress={() => setLayersSheetVisible(false)}
                 accessibilityLabel={t("map.closeMenu")}
                 accessibilityRole="button"
               />
-              <View style={styles.airportTypesCard} accessibilityViewIsModal>
-                <Text style={styles.airportTypesTitle}>{t("map.airportsOnMap")}</Text>
-                <Text style={styles.airportTypesSubtitle}>
-                  {t("map.airportsHint")}
+              <View style={styles.layersCard} accessibilityViewIsModal>
+                <Text style={styles.layersTitle}>{t("map.typesOnMap")}</Text>
+                <Text style={styles.layersSubtitle}>
+                  {t("map.typesHint")}
                 </Text>
-                {MAP_AIRPORT_LEGEND_ENTRIES.map((entry) => (
-                  <View key={entry.key} style={styles.airportTypesRow}>
-                    <View style={styles.airportTypesRowLeft}>
+                {LAYERS.map((entry) => (
+                  <View key={entry.key} style={styles.layersRow}>
+                    <View style={styles.layersRowLeft}>
                       <View
                         style={[
                           styles.legendDot,
                           { backgroundColor: entry.color },
                         ]}
                       />
-                      <Text style={styles.airportTypesRowLabel}>
+                      <Text style={styles.layersRowLabel}>
                         {t(`map.type.${entry.key}`)}
                       </Text>
                     </View>
                     <Switch
-                      value={airportLegendVisibility[entry.key]}
+                      value={shownLayers[entry.key]}
                       onValueChange={(on) =>
-                        setAirportLegendVisibility((prev) => ({
+                        setShownLayers((prev) => ({
                           ...prev,
                           [entry.key]: on,
                         }))
                       }
-                      trackColor={{ false: "#334155", true: "#475569" }}
+                      trackColor={{ false: "#334155", true: "#d4a46a" }}
                       thumbColor={
-                        airportLegendVisibility[entry.key]
-                          ? "#e2e8f0"
-                          : "#64748b"
+                        shownLayers[entry.key]
+                          ? "#fff"
+                          : "#94a3b8"
                       }
                       ios_backgroundColor="#334155"
                       accessibilityLabel={t("map.showType", {
@@ -542,16 +504,16 @@ function MapModalContent({
                     />
                   </View>
                 ))}
-                <Text style={styles.airportTypesCredit}>
+                <Text style={styles.layersCredit}>
                   © OpenStreetMap contributors
                 </Text>
                 <Pressable
-                  style={styles.airportTypesDoneButton}
-                  onPress={() => setAirportTypesSheetVisible(false)}
+                  style={styles.layersDoneButton}
+                  onPress={() => setLayersSheetVisible(false)}
                   accessibilityRole="button"
                   accessibilityLabel={t("common.done")}
                 >
-                  <Text style={styles.airportTypesDoneText}>{t("common.done")}</Text>
+                  <Text style={styles.layersDoneText}>{t("common.done")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -698,16 +660,16 @@ const styles = StyleSheet.create({
   legendRowDimmed: {
     opacity: 0.4,
   },
-  airportTypesOverlay: {
+  layersOverlay: {
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: 20,
   },
-  airportTypesBackdrop: {
+  layersBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.55)",
   },
-  airportTypesCard: {
+  layersCard: {
     backgroundColor: "#1e293b",
     borderRadius: 14,
     padding: 18,
@@ -719,19 +681,19 @@ const styles = StyleSheet.create({
     zIndex: 1,
     elevation: 8,
   },
-  airportTypesTitle: {
+  layersTitle: {
     fontSize: 18,
     fontWeight: "600",
     color: "#f8fafc",
     marginBottom: 6,
   },
-  airportTypesSubtitle: {
+  layersSubtitle: {
     fontSize: 13,
     color: "#94a3b8",
     lineHeight: 18,
     marginBottom: 16,
   },
-  airportTypesRow: {
+  layersRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -739,29 +701,29 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "rgba(148,163,184,0.25)",
   },
-  airportTypesRowLeft: {
+  layersRowLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     flex: 1,
     marginRight: 12,
   },
-  airportTypesRowLabel: {
+  layersRowLabel: {
     fontSize: 15,
     color: "#e2e8f0",
     flex: 1,
   },
-  airportTypesCredit: {
+  layersCredit: {
     fontSize: 11,
     color: "#64748b",
     marginTop: 12,
   },
-  airportTypesDoneButton: {
+  layersDoneButton: {
     marginTop: 18,
     paddingVertical: 12,
     alignItems: "center",
   },
-  airportTypesDoneText: {
+  layersDoneText: {
     fontSize: 16,
     fontWeight: "600",
     color: "#94a3b8",
@@ -817,46 +779,47 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     right: 68,
-    bottom: 16,
+    // Leaves the name of the map maker free, which has to stay readable.
+    bottom: 34,
     zIndex: 10,
-    minHeight: 38,
-    paddingHorizontal: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
     borderRadius: 10,
     borderWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  zoneStatusBarProhibited: {
-    backgroundColor: "rgba(127,29,29,0.85)",
-    borderColor: "rgba(239,68,68,0.6)",
-  },
-  zoneStatusBarAllowed: {
-    backgroundColor: "rgba(30,41,59,0.85)",
+    gap: 4,
+    backgroundColor: "rgba(15,23,42,0.92)",
     borderColor: "rgba(148,163,184,0.45)",
   },
-  zoneStatusBarNone: {
-    backgroundColor: "rgba(15,23,42,0.8)",
-    borderColor: "rgba(100,116,139,0.5)",
+  zoneStatusBarProhibited: {
+    backgroundColor: "rgba(127,29,29,0.92)",
+    borderColor: "rgba(239,68,68,0.6)",
+  },
+  zoneStatusRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 7,
   },
   zoneStatusDot: {
     width: 9,
     height: 9,
     borderRadius: 5,
-  },
-  zoneStatusTextWrap: {
-    flex: 1,
+    marginTop: 4,
   },
   zoneStatusMainText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
     color: "#f8fafc",
   },
+  zoneStatusFinding: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: "#f1f5f9",
+  },
   zoneStatusSubText: {
-    marginTop: 2,
-    lineHeight: 14,
-    fontSize: 10,
-    color: "#e2e8f0",
+    fontSize: 11,
+    lineHeight: 15,
+    color: "#cbd5e1",
   },
   placeholder: {
     flex: 1,

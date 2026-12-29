@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -27,6 +29,24 @@ interface DocumentsModalProps {
 type EditableDocument = Omit<PilotDocument, "createdAt" | "updatedAt">;
 const DOCUMENT_IMAGE_ASPECT_RATIO = 16 / 9;
 
+async function restoreBrightness(before: React.RefObject<number | null>) {
+  if (before.current == null) return;
+  const value = before.current;
+  before.current = null;
+  try {
+    if (Platform.OS === "android") await Brightness.restoreSystemBrightnessAsync();
+    else await Brightness.setBrightnessAsync(value);
+  } catch {
+    // Ignore brightness restore failures.
+  }
+}
+
+/** What the form contains, to tell whether something was typed or attached. */
+function contentOf(document: EditableDocument): string {
+  const { title, imageUri, additionalFields } = document;
+  return JSON.stringify([title, imageUri ?? null, additionalFields]);
+}
+
 export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -46,6 +66,8 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
   const [previewDocument, setPreviewDocument] = useState<PilotDocument | null>(
     null,
   );
+  /** What the form contained when it was opened. */
+  const openedContentRef = useRef("");
   const [quickShowUri, setQuickShowUri] = useState<string | null>(null);
   const prevBrightnessRef = useRef<number | null>(null);
 
@@ -72,14 +94,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
         } catch {
           // Ignore keep-awake failures.
         }
-        if (prevBrightnessRef.current != null) {
-          try {
-            await Brightness.setBrightnessAsync(prevBrightnessRef.current);
-          } catch {
-            // Ignore brightness restore failures.
-          }
-          prevBrightnessRef.current = null;
-        }
+        await restoreBrightness(prevBrightnessRef);
         return;
       }
 
@@ -90,14 +105,13 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       }
 
       try {
-        const permission = await Brightness.requestPermissionsAsync();
-        if (permission.status === "granted") {
-          if (prevBrightnessRef.current == null) {
-            prevBrightnessRef.current = await Brightness.getBrightnessAsync();
-          }
-          if (!cancelled) {
-            await Brightness.setBrightnessAsync(1);
-          }
+        // Only this app's screen gets brighter. That needs no permission; asking for one would
+        // send Android users to the system settings.
+        if (prevBrightnessRef.current == null) {
+          prevBrightnessRef.current = await Brightness.getBrightnessAsync();
+        }
+        if (!cancelled) {
+          await Brightness.setBrightnessAsync(1);
         }
       } catch {
         // Ignore brightness failures (best effort).
@@ -112,11 +126,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
   useEffect(() => {
     return () => {
       deactivateKeepAwake().catch(() => undefined);
-      if (prevBrightnessRef.current != null) {
-        Brightness.setBrightnessAsync(prevBrightnessRef.current).catch(
-          () => undefined,
-        );
-      }
+      void restoreBrightness(prevBrightnessRef);
     };
   }, []);
 
@@ -130,8 +140,41 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
     return hasCoreData;
   };
 
+  const openForm = (document: EditableDocument) => {
+    openedContentRef.current = contentOf(document);
+    setEditingDocument(document);
+  };
+
+  /** Runs `leave`, but asks first when the form has something that isn't saved yet. */
+  const leaveForm = (leave: () => void) => {
+    if (!editingDocument || contentOf(editingDocument) === openedContentRef.current) {
+      leave();
+      return;
+    }
+    Alert.alert(t("documents.leaveTitle"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("documents.dontSave"), style: "destructive", onPress: leave },
+    ]);
+  };
+
+  const close = () => leaveForm(onClose);
+
+  /** Android's back button: one step back, not out of the window. */
+  const goBack = () => {
+    if (editingDocument) {
+      leaveForm(() => {
+        setEditingDocument(null);
+        setPreviewDocument(null);
+      });
+    } else if (previewDocument) {
+      setPreviewDocument(null);
+    } else {
+      onClose();
+    }
+  };
+
   const startEditing = (document: PilotDocument) => {
-    setEditingDocument({
+    openForm({
       id: document.id,
       typeKey: document.typeKey,
       title: documentTitle(document),
@@ -156,7 +199,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
   const startAddingCustom = () => {
     const draft = createEmptyCustomDocument();
     setPreviewDocument(null);
-    setEditingDocument(draft);
+    openForm(draft);
   };
 
   const updateField = <K extends keyof EditableDocument>(
@@ -184,14 +227,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
           updateField("imageUri", result.assets[0].uri);
         }
       } else {
-        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (perm.status !== "granted") {
-          Alert.alert(
-            t("documents.photosNeeded"),
-            t("documents.photosNeededBody"),
-          );
-          return;
-        }
+        // The phone's own photo picker: the app only sees the chosen picture, so nothing to ask.
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ["images"],
           quality: 0.8,
@@ -220,7 +256,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       }))
       .filter((field) => field.name.length > 0 || field.value.length > 0);
 
-    await saveDocument({
+    const saved = await saveDocument({
       ...editingDocument,
       title: storedDocumentTitle(
         editingDocument.typeKey,
@@ -228,6 +264,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       ),
       additionalFields: cleanedFields,
     });
+    if (!saved) return;
     setEditingDocument(null);
     setPreviewDocument(null);
   };
@@ -325,14 +362,24 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={goBack}
     >
       <SafeAreaProvider>
-      <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        enabled={Platform.OS === "android"}
+      >
+      <Pressable
+        className="flex-1 bg-black/60 justify-end"
+        onPress={close}
+        accessible={false}
+      >
         <Pressable
           className="bg-card border-t border-border rounded-t-3xl max-h-[90%]"
           style={{ paddingBottom: insets.bottom }}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
         >
           <View className="w-12 h-1 bg-slate-600 rounded-full self-center mt-3 mb-1" />
           <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
@@ -347,7 +394,9 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
               </Text>
             </View>
             <Pressable
-              onPress={onClose}
+              onPress={close}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.done")}
               className="p-2 -m-2 rounded-lg active:opacity-70"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
@@ -358,6 +407,8 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
           {editingDocument ? (
             <ScrollView
               className="px-4 pb-8"
+              keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets
               showsVerticalScrollIndicator={false}
             >
               <Text className="text-slate-400 text-xs mb-1">{t("documents.fieldTitle")}</Text>
@@ -486,6 +537,9 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
                 </View>
               ))}
 
+              {error ? (
+                <Text className="text-rose-300 text-xs mt-2">{error}</Text>
+              ) : null}
               <Pressable
                 onPress={saveEditingDocument}
                 disabled={saving}
@@ -626,6 +680,7 @@ export function DocumentsModal({ visible, onClose }: DocumentsModalProps) {
           )}
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
 
       <Modal
         visible={Boolean(quickShowUri)}
